@@ -6,7 +6,7 @@ window.A6P2=function(T,R){
   const noise=tex(512,512,(g,w,h)=>{const d=g.createImageData(w,h);for(let i=0;i<d.data.length;i+=4){const v=200+Math.random()*55;d.data[i]=d.data[i+1]=d.data[i+2]=v;d.data[i+3]=255}g.putImageData(d,0,0)},false);noise.wrapS=noise.wrapT=T.RepeatWrapping;noise.repeat.set(6,6);
   const bumpN=tex(512,512,(g,w,h)=>{const d=g.createImageData(w,h);for(let i=0;i<d.data.length;i+=4){const v=128+(Math.random()-.5)*60;d.data[i]=d.data[i+1]=d.data[i+2]=v;d.data[i+3]=255}g.putImageData(d,0,0)},false);bumpN.wrapS=bumpN.wrapT=T.RepeatWrapping;bumpN.repeat.set(14,14);
   const M={
-    shell:()=>new T.MeshPhysicalMaterial({color:0x121315,metalness:.0,roughness:.72,roughnessMap:noise,bumpMap:bumpN,bumpScale:.006,clearcoat:.25,clearcoatRoughness:.5,sheen:new T.Color(0x202226)}),
+    shell:()=>new T.MeshPhysicalMaterial({color:0x0b0b0c,metalness:.0,roughness:.58,roughnessMap:noise,bumpMap:bumpN,bumpScale:.006,clearcoat:.25,clearcoatRoughness:.5,sheen:new T.Color(0x202226)}),
     satin:()=>new T.MeshPhysicalMaterial({color:0x1a1b1e,metalness:.05,roughness:.38,clearcoat:.6,clearcoatRoughness:.22}),
     rubber:()=>new T.MeshStandardMaterial({color:0x0d0d0e,roughness:.9,metalness:0}),
     alu:()=>new T.MeshPhysicalMaterial({color:0x26272a,metalness:.9,roughness:.3,clearcoat:.3}),

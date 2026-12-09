@@ -19,10 +19,10 @@
     {t:"",h:"Osmo Action 6",p:"4K tot 120 fps · 1/1.1″ sensor · waterdicht tot 20 m · 149 g"}];
   // ---- tijdlijn (s) ----
   // elk onderdeel heeft zijn eigen ritme: B opbouw (blokjes stromen in), V golf naar 'schoon', M eigen moment, K afbreken
-  const PRES=2.3,SL=[{B:1.55,V:.95,M:2.6,K:.9},{B:1.55,V:.95,M:1.8,K:.9},{B:1.55,V:.95,M:1.6,K:.9},{B:1.55,V:.95,M:2.3,K:.9},{B:1.45,V:.85,M:1.4,K:.9}],A=[];
+  const PRES=2.3,SL=[{B:1.55,V:.95,M:3.6,K:.9},{B:1.55,V:.95,M:3.4,K:.9},{B:1.55,V:.95,M:3.3,K:.9},{B:1.55,V:.95,M:3.6,K:.9},{B:1.45,V:.85,M:3.2,K:.9}],A=[];
   {let a=PRES;SL.forEach(s=>{A.push(a);s.M0=s.B+s.V+.1;s.K0=s.M0+s.M;s.E=s.K0+s.K;a+=s.K0+.6})}
   // finale: pas als het laatste onderdeel volledig afgebroken is. Exploded view in blokjes -> onderdelen slaan er één voor één in -> één golf vanaf de lens -> tonen, terugtrekken -> camera valt uiteen en de pagina komt van de randen binnen
-  const F0=A[4]+SL[4].E+.15,FA=F0+2.2,SPC=.48,SLM=.85,FR=FA+5*SPC+SLM+.45,FRd=1.6,FD=FR+FRd+.15,OUT0=FD+3.4,OUTd=1.5,END=OUT0+2.1;
+  const F0=A[4]+SL[4].E+.15,FA=F0+2.2,SPC=.48,SLM=.85,FR=FA+5*SPC+SLM+.45,FRd=1.6,FD=FR+FRd+.15,OUT0=FD+4.6,OUTd=1.5,END=OUT0+2.1;
   const CAPC=["left","right","left","right","left"];
   const cl=(v,a=0,b=1)=>Math.min(b,Math.max(a,v)),ease=t=>{t=cl(t);return 1-Math.pow(1-t,3)},eio=t=>{t=cl(t);return t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2},ss=(a,b,x)=>{const t=cl((x-a)/(b-a));return t*t*(3-2*t)},sm5=t=>{t=cl(t);return t*t*t*(t*(t*6-15)+10)};
   const bell=(m,a,h,d)=>sm5(m/a)*(1-sm5((m-a-h)/d));
@@ -233,7 +233,7 @@
       cap.className="cap "+(k===5?"fin":CAPC[k]);
       cap.innerHTML=(sp.t?`<span class="t">${sp.t}</span>`:"")+`<span class="h"><em></em><u></u></span><span class="p"><em></em></span>`;
       tyH=cap.querySelector(".h em");tyP=cap.querySelector(".p em");cap.classList.add("on")}
-    function type(t){if(lastK<0)return;const sp=SPECS[lastK],d=t-capT;const nh=Math.floor(cl(d/.045,0,sp.h.length)),np=Math.floor(cl((d-.045*sp.h.length-.15)/.016,0,sp.p.length));
+    function type(t){if(lastK<0)return;const sp=SPECS[lastK],d=t-capT;const nh=Math.floor(cl(d/.032,0,sp.h.length)),np=Math.floor(cl((d-.032*sp.h.length-.12)/.01,0,sp.p.length));
       const hs=sp.h.slice(0,nh),ps=sp.p.slice(0,np);if(tyH.textContent!==hs)tyH.textContent=hs;if(tyP.textContent!==ps)tyP.textContent=ps;cap.classList.toggle("typing",np<sp.p.length)}
 
     // ---- frame ----
@@ -300,7 +300,7 @@
         glint.visible=gA>.01;if(glint.visible){if(t<F0){const L=IT[0];gp.set(0,0,L.zf).applyMatrix4(L.MD)}else gp.set(ANC.lens.p.x,ANC.lens.p.y,ANC.lens.p.z+.62).applyMatrix4(camG.matrixWorld);
           glint.position.copy(gp);glint.scale.set(4*gA,1*gA,1)}}
       // captions
-      let k=-1;for(let i=0;i<5;i++)if(t>=A[i]+.75&&t<A[i]+SL[i].K0+.15)k=i;if(t>=FD-.2&&t<OUT0+.35)k=5;
+      let k=-1;for(let i=0;i<5;i++)if(t>=A[i]+.5&&t<A[i]+SL[i].K0+.5)k=i;if(t>=FD-.2&&t<OUT0+.35)k=5;
       if(k!==lastK)show(k,t);type(t);
       // outro: de pagina komt zacht van de randen binnen terwijl de camera uiteenvalt (geen zwart beeld ertussen)
       {let mk="none";if(t>OUT0+.15){const y=125*(1-eio((t-OUT0-.15)/1.85)),x=Math.max(0,y-48);mk=`radial-gradient(circle at 50% 44%,#000 ${x.toFixed(2)}vmax,transparent ${y.toFixed(2)}vmax)`}

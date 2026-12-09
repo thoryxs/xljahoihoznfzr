@@ -1,0 +1,5 @@
+blender/out/
+tests/out/
+tests/node_modules/
+build/test/
+__pycache__/

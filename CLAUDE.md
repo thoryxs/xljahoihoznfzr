@@ -1,0 +1,31 @@
+# Kerstlijstje Motorcamera (DJI Osmo Action 6)
+
+Thor (Gent, freelance dev) maakt een kerst-verlanglijstsite voor zijn ouders: DJI Osmo Action 6 + accessoires voor op zijn Sherco-motor. Privé, niet commercieel.
+
+## Hoe je met Thor werkt
+- Antwoord kort en informeel in het Vlaams/Nederlands, zonder jargon.
+- Werk efficiënt: weinig tool-calls, geen onnodige checks, screenshots of samenvattingen. Doe wel alles wat hij vraagt.
+- Werk van zijn origineel, verander enkel wat nodig is, laat NOOIT details weg.
+- Stuur nooit een e-mail zonder dat hij eerst bevestigt.
+- Hij wil topkwaliteit ("2K-intro", cinematic). Toon hem het resultaat, hij geeft eerlijke feedback.
+
+## Structuur
+- `docs/` = de live site (GitHub Pages root): `index.html` (alles inline, ~3 MB) + `intro.mp4`.
+- `build/integrate.py` bouwt `docs/index.html` uit `build/index_backup.html` (template) + `assets/tt2/` (60 turntable-frames) + `build/intro_v.js`. Draai alle scripts vanuit de root van de repo (paden zijn relatief). Tussenresultaten gaan naar `blender/out/` en `tests/out/` (genegeerd door git).
+- `build/intro.js` = vorige real-time three.js intro (cube-swarm, InstancedMesh, bloom/grade). `build/intro_v.js` = huidige video-speler + HTML-captions over `intro.mp4`.
+- `blender/` = Blender (bpy 5.x) scripts: `model.py` (procedureel Action 6-model → `action6.glb`), `scene.py`/`scene_tt.py` (bergen + 60 turntable-frames voor de hero), `r2.py` (huidige 40 s intro-render: cubes, golf-reveal, helix-finale), `post.py` (bloom/vignet). Render was CPU-only (2 cores) in de cloud → daarom 720p/12 samples. Op Thor's eigen pc kan het met GPU veel scherper: zet in de scripts `cycles.device='GPU'` en hogere samples/resolutie.
+- `tests/` = Playwright-scripts (screenshots, intro op vaste tijden via `window.__it`).
+
+## Site-inhoud (niet weglaten)
+- Header "Wat ik graag zou hebben", sectie "Alleen als het past", geen totaalprijs. Donker design 1.
+- Hero: Blender-render van camera op rots-sokkel in scherpe bergen, sleepbaar draaien (60 frames, snapping), knoppen Voorkant/Zijkant/Achterkant.
+- Specs-strip: 155°, F2.0 tot 4.0, 2 schermen, Helm en stuur.
+- Links (op voorraad):
+  - Camera: https://www.coolblue.be/nl/product/971931/dji-osmo-action-6-standard-combo.html
+  - Ulanzi CM025 (MojoGear): https://mojogear.eu/en-eu/products/ulanzi-cm025-bike-motor-handlebar-mount-for-gopro-insta-360
+  - DJI Dual-Direction adapter: https://dji-retail.eu/products/osmo-dual-direction-quick-release-adapter-mount
+  - Batterij 1950 mAh: https://dji-retail.eu/products/osmo-action-extreme-battery-plus-1950-mah
+  - SanDisk Extreme 128GB (MediaMarkt): https://www.mediamarkt.be/nl/product/_sandisk-geheugenkaart-extreme-microsdxc-128-gb-00121586-2017974.html
+  - DJI tether kit (Cameranu): https://www.cameranu.nl/p3345186/dji-osmo-action-surfing-tether-kit
+- Intro speelt enkel de eerste keer (localStorage `a6-intro`), klik = overslaan, footerknop "Intro opnieuw bekijken". Geen echt DJI-logo (merk), "DJI presents" als tekst met glans.
+- Intro-specs: Lens f/2.0 tot f/4.0 (155°) · Sensor 1/1.1 inch (2,4 μm, 13,5 stops) · Batterij 1950 mAh (240 min, -20 tot 45 °C) · Schermen 1,46″ + 2,5″ (800 nits) · Opslag 50 GB ingebouwd (64 GB, microSD tot 1 TB) · Finale "Osmo Action 6" — 8K · 4K tot 120 fps · waterdicht tot 20 m · 149 g.

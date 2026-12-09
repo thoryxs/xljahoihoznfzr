@@ -1,0 +1,83 @@
+import re,base64,io,json,glob
+from PIL import Image
+p='docs/index.html'; s=open('build/index_backup.html',encoding='utf-8').read()
+def rep(a,b):
+    global s
+    assert a in s,a[:70]; s=s.replace(a,b,1)
+fr=[]
+for f in sorted(glob.glob('assets/tt2/f*.webp')):
+    im=Image.open(f).convert('RGB'); b=io.BytesIO(); im.save(b,'WEBP',quality=84,method=6); fr.append("data:image/webp;base64,"+base64.b64encode(b.getvalue()).decode())
+print(len(fr), sum(len(x) for x in fr)//1024,'KB')
+# markup
+s=re.sub(r'<div class="scene" id="scene"><div class="art" id="art">.*?</div></div>','<div class="scene" id="scene"><div class="art" id="art"><img class="bgi" id="hbg" alt="" aria-hidden="true"><canvas class="tt" id="tt" aria-label="DJI Osmo Action 6 op een besneeuwde rots, sleep om te draaien"></canvas></div></div>',s,count=1,flags=re.S)
+rep('<div class="mist" id="mist" aria-hidden="true"></div><div class="grain" aria-hidden="true"></div><canvas id="stage" aria-label="3D-model van de DJI Osmo Action 6, sleep om te draaien"></canvas>','<div class="grain" aria-hidden="true"></div>')
+s=re.sub(r'\.bgi\{[^}]*\}','.bgi{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}',s,count=1)
+s=s.replace('.hero.live .views{display:flex}','.views{display:flex}',1)
+css='''.tt{position:absolute;left:44%;top:26%;width:34%;height:60%;-webkit-mask-image:linear-gradient(90deg,transparent,#000 9%,#000 91%,transparent),linear-gradient(transparent,#000 10%,#000 92%,transparent);-webkit-mask-composite:source-in;mask-image:linear-gradient(90deg,transparent,#000 9%,#000 91%,transparent),linear-gradient(transparent,#000 10%,#000 92%,transparent);mask-composite:intersect}
+'''
+rep("@media(max-width:1000px)",css+"@media(max-width:1000px)")
+# scripts: replace tilt + model3d with turntable
+i=s.index('(function tilt(){'); k=s.index('let sy=0;addEventListener')
+js=r'''(function turn(){
+  const sc=document.getElementById("scene"),art=document.getElementById("art"),bg=document.getElementById("hbg"),cv=document.getElementById("tt"),g=cv.getContext("2d");
+  bg.src=HEROBG;
+  function fit(){const W=sc.clientWidth,H=sc.clientHeight,r=2.4;let w=Math.max(W,H*r),h=w/r;const cl=(v,a,b)=>Math.min(b,Math.max(a,v));const mob=innerWidth<720;const left=mob?(W-w)*.5:cl(W*.56-ANC.x*w,W-w,0),top=mob?(H-h)*.5:cl(H*.8-ANC.y*h,H-h,0);art.style.width=w+"px";art.style.height=h+"px";art.style.left=left+"px";art.style.top=top+"px";
+    const d=Math.min(devicePixelRatio||1,2);cv.width=Math.round(cv.clientWidth*d);cv.height=Math.round(cv.clientHeight*d);g.imageSmoothingQuality='high';draw(true)}
+  const N=FR.length,imgs=FR.map(u=>{const i=new Image();i.decoding="async";i.src=u;i.onload=()=>draw(true);return i});
+  let pos=0,target=0,dr=false,lx=0,acc=0,vel=0,shown=-1;
+  function draw(force){const i=((Math.round(pos)%N)+N)%N,A=imgs[i];if(!A.complete||!A.naturalWidth)return;if(i===shown&&!force)return;shown=i;g.clearRect(0,0,cv.width,cv.height);g.drawImage(A,0,0,cv.width,cv.height)}
+  sc.addEventListener("pointerdown",e=>{dr=true;lx=e.clientX;vel=0;sc.setPointerCapture(e.pointerId);setOn(null)});
+  addEventListener("pointerup",()=>{dr=false});
+  sc.addEventListener("pointermove",e=>{if(!dr)return;const d=(e.clientX-lx)*N/900;lx=e.clientX;target-=d;pos=target;vel=-d;draw()});
+  const V={front:0,side:N*.25,back:N*.5};
+  function setOn(b){document.querySelectorAll('#views button').forEach(x=>x.classList.toggle('on',x===b))}
+  document.querySelectorAll('#views button').forEach(b=>b.addEventListener('click',()=>{const t=V[b.dataset.v],cur=((target%N)+N)%N;let dd=t-cur;if(dd>N/2)dd-=N;if(dd<-N/2)dd+=N;target+=dd;vel=0;setOn(b)}));
+  (function loop(){requestAnimationFrame(loop);if(dr)return;
+    if(Math.abs(vel)>.02){target+=vel;vel*=.9}else if(vel!==0){vel=0;target=Math.round(target)}
+    const d=target-pos;if(Math.abs(d)>.02){pos+=Math.sign(d)*Math.min(Math.abs(d),Math.max(.25,Math.abs(d)*.12))}else pos=target;draw()})();
+  new ResizeObserver(fit).observe(sc);fit();
+})();
+'''
+s=s[:i]+js+s[k:]
+s=s.replace('<script>const ANC=','<script>const FR=%s;\nconst ANC='%json.dumps(fr),1)
+
+G=base64.b64encode(open('blender/action6.glb','rb').read()).decode()
+intro=open('build/intro_v.js').read()
+import os
+VSRC=os.environ.get('VSRC','intro.mp4')
+rep('</head>','<script>try{if(localStorage.getItem("a6-intro")!=="1"&&!matchMedia("(prefers-reduced-motion:reduce)").matches)document.documentElement.classList.add("intro-on")}catch(e){document.documentElement.classList.add("intro-on")}</script>\n</head>')
+rep('<body>','<body>\n<div id="intro" aria-hidden="true"><video id="introvid" muted playsinline preload="auto" src="'+VSRC+'"></video><div id="intropres"><b>DJI</b><span>presents</span></div><div id="introcap" class="cap"></div><span class="skip">Klik om over te slaan</span></div>')
+icss=""" #intro{display:none}
+html.intro-on{overflow:hidden}
+html.intro-on #intro{display:block;position:fixed;inset:0;z-index:200;background:rgba(0,0,0,var(--bg,1));cursor:pointer}
+#introvid{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#000}
+@media(max-aspect-ratio:1/1){#introvid{object-fit:contain;object-position:50% 34%}}
+#intropres b{background:linear-gradient(105deg,#d9d9dc 0%,#d9d9dc 40%,#fff 47%,#fff 50%,#d9d9dc 57%,#d9d9dc 100%);background-size:300% 100%;background-position:var(--g,130%) 0;-webkit-background-clip:text;background-clip:text;color:transparent}
+#intro::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(120% 90% at 50% 50%,transparent 55%,rgba(0,0,0,.65));opacity:var(--bg,1)}
+#intro .skip{position:absolute;left:50%;bottom:28px;transform:translateX(-50%);font-size:13px;color:#ffffff66;letter-spacing:.02em;opacity:0;transition:opacity .6s}
+#intro.go .skip{opacity:1}
+#intro.out{opacity:0;transition:opacity .8s;pointer-events:none}
+#intropres{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;align-items:baseline;gap:.35em;color:#fff;opacity:0;pointer-events:none;white-space:nowrap}
+#intropres b{font-weight:800;font-size:clamp(52px,7.5vw,118px);letter-spacing:var(--ls,.02em)}
+#intropres span{font-weight:300;font-size:clamp(20px,2.4vw,38px);color:#c9c9ce;letter-spacing:calc(var(--ls,.02em) + .04em)}
+#introcap .h i{display:inline-block;font-style:normal;opacity:0;filter:blur(12px);transform:translateY(.3em) scale(1.08);transition:opacity .6s var(--d),filter .8s var(--d),transform .9s cubic-bezier(.2,.8,.2,1) var(--d)}
+#introcap.on .h i{opacity:1;filter:none;transform:none}
+#introcap{position:absolute;top:50%;transform:translateY(-50%);max-width:min(36vw,560px);pointer-events:none;display:flex;flex-direction:column;gap:12px}
+#introcap.left{left:7vw;text-align:left}
+#introcap.right{right:7vw;text-align:right;align-items:flex-end}
+#introcap.fin{left:50%;top:auto;bottom:11vh;transform:translateX(-50%);text-align:center;align-items:center;max-width:90vw}
+#introcap span{display:block;opacity:0;transform:translateY(18px);transition:opacity .7s cubic-bezier(.2,.8,.2,1),transform .9s cubic-bezier(.2,.8,.2,1)}
+#introcap.on span{opacity:1;transform:none}
+#introcap.on span:nth-child(2){transition-delay:.08s}#introcap.on span:nth-child(3){transition-delay:.18s}
+#introcap .t{font-size:16px;font-weight:500;color:#ffb070;letter-spacing:.02em}
+#introcap .h{font-size:clamp(40px,5.2vw,88px);font-weight:700;color:#fff;letter-spacing:-.035em;line-height:1}
+#introcap.fin .h{font-size:clamp(46px,6.4vw,110px)}
+#introcap .p{font-size:clamp(15px,1.25vw,19px);color:#b9b9be;line-height:1.5;max-width:32ch}
+#introcap.fin .p{max-width:none}
+@media(max-width:720px){#introcap.left,#introcap.right{left:7vw;right:7vw;top:auto;bottom:13vh;transform:none;text-align:center;align-items:center;max-width:none}}
+"""
+rep("@media(max-width:1000px)",icss+"@media(max-width:1000px)")
+s=s.replace('(function loop(){requestAnimationFrame(loop);if(dr)return;','(function loop(){requestAnimationFrame(loop);if(dr||document.documentElement.classList.contains("intro-on"))return;',1)
+s=s.replace('(function t(now){requestAnimationFrame(t);','(function t(now){requestAnimationFrame(t);if(document.documentElement.classList.contains("intro-on")){last=now;return}',1) #INTROPAUSE
+s=s.replace('let sy=0;addEventListener','%s\nlet sy=0;addEventListener'%(intro,),1)
+open(p,'w',encoding='utf-8').write(s); print(len(s)//1024,'KB')

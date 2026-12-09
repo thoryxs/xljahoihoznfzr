@@ -13,7 +13,7 @@ window.A6P2=function(T,R){
     chrome:()=>new T.MeshPhysicalMaterial({color:0xd7d9dc,metalness:1,roughness:.12}),
     gold:()=>new T.MeshPhysicalMaterial({color:0xe6b65e,metalness:1,roughness:.2}),
     red:()=>new T.MeshPhysicalMaterial({color:0xd0141f,metalness:.3,roughness:.35,clearcoat:.8}),
-    glass:()=>new T.MeshPhysicalMaterial({color:0x040506,metalness:0,roughness:.02,clearcoat:1,clearcoatRoughness:0,reflectivity:1,envMapIntensity:2.4,transparent:true,opacity:.82,depthWrite:false}),
+    glass:()=>new T.MeshPhysicalMaterial({color:0x040506,metalness:0,roughness:.02,clearcoat:1,clearcoatRoughness:0,reflectivity:1,envMapIntensity:1,transparent:true,opacity:.82,depthWrite:false}),
     coat:()=>new T.MeshPhysicalMaterial({color:0x100d24,metalness:.45,roughness:.06,clearcoat:1,clearcoatRoughness:0,envMapIntensity:2.2,emissive:0x0b0820}),
   };
   const RB=(w,h,d,r,mat,seg=5)=>new T.Mesh(new T.RoundedBoxGeometry(w,h,d,seg,r),mat);
@@ -24,7 +24,7 @@ window.A6P2=function(T,R){
 
   // ---------- BATTERIJ: Osmo Action Extreme Battery Plus, 44.2 × 34.4 × 12.1 mm ----------
   function battery(){const G=new T.Group(),L=4.42,W=3.44,D=1.21;
-    const body=RB(L,W,D,.16,M.satin(),6);G.add(body);
+    const body=RB(L,W,D,.16,new T.MeshPhysicalMaterial({color:0x0d0d0f,roughness:.46,roughnessMap:noise,bumpMap:bumpN,bumpScale:.004,clearcoat:.45,clearcoatRoughness:.3}),6);G.add(body);
     // ingezakte naad rond het midden
     G.add(RB(L+.004,W+.004,.03,.15,new T.MeshStandardMaterial({color:0x050506,roughness:.9}),4));
     // ontgrendelknoppen met ribbels aan beide korte zijden (buitenkant)
@@ -83,9 +83,35 @@ window.A6P2=function(T,R){
     return G}
 
   // ---------- SCHERM: zwart OLED-glas, alleen reflecties ----------
-  function screen(w,h,r){const G=new T.Group();
+  function screen(w,h,r,front){const G=new T.Group();
+    // opbouw zoals een echte displaymodule: afgeronde dekglas-plaat, zwarte rand, zilveren middenframe, metalen afschermplaat achteraan, flexkabel met driver-IC en connector
+    const frame=plate(w+.2,h+.2,.05,r+.1,M.alu(),.015);frame.position.z=-.03;G.add(frame);
     G.add(plate(w+.14,h+.14,.1,r+.07,new T.MeshPhysicalMaterial({color:0x060607,roughness:.3,clearcoat:.8}),.02));
-    const panel=plate(w,h,.02,r,new T.MeshPhysicalMaterial({color:0x020203,metalness:0,roughness:.03,clearcoat:1,clearcoatRoughness:0,reflectivity:1,envMapIntensity:2.6}),.006);panel.position.z=.062;G.add(panel);
+    const panel=plate(w,h,.024,r,new T.MeshPhysicalMaterial({color:0x020203,metalness:0,roughness:.03,clearcoat:1,clearcoatRoughness:0,reflectivity:1,envMapIntensity:.9}),.01);panel.position.z=.064;G.add(panel);
+    // zwarte maskerrand onder het glas + heel zachte glans op het actieve vlak (geen tekening)
+    G.add(decal(w-.02,h-.02,(g,W,Hh)=>{g.clearRect(0,0,W,Hh);const b=W*(front?.055:.035);g.fillStyle="rgba(14,15,18,.95)";g.beginPath();g.rect(0,0,W,Hh);g.rect(b,b*(front?1:1.1),W-2*b,Hh-2*b*(front?1:1.1));g.fill("evenodd");
+      const gr=g.createLinearGradient(0,0,W*.6,Hh);gr.addColorStop(0,"rgba(40,48,62,.22)");gr.addColorStop(.5,"rgba(10,12,16,0)");g.fillStyle=gr;g.fillRect(b,b,W-2*b,Hh-2*b);
+      g.fillStyle="rgba(60,62,70,.6)";g.beginPath();g.arc(W/2,b*.5,b*.16,0,7);g.fill()},.0762,{roughness:.1,clearcoat:1}));
+    // achterkant: geborstelde metalen afschermplaat met uitsparingen en schroeflipjes
+    const shM=new T.MeshPhysicalMaterial({color:0xb9bcc2,metalness:1,roughness:.32,roughnessMap:null});
+    const shield=plate(w-.25,h-.25,.03,Math.max(.05,r-.1),shM,.008);shield.position.z=-.07;G.add(shield);
+    [[-1,1],[1,1],[-1,-1],[1,-1]].forEach(([sx,sy])=>{const tab=RB(.3,.18,.03,.05,shM,2);tab.position.set(sx*(w/2-.05),sy*(h/2-.45),-.075);G.add(tab);
+      const sc=new T.Mesh(new T.CylinderGeometry(.06,.06,.03,20),M.chrome());sc.rotation.x=Math.PI/2;sc.position.set(sx*(w/2+.03),sy*(h/2-.45),-.085);G.add(sc)});
+    const emb=RB((w-.25)*.55,(h-.25)*.4,.02,.05,new T.MeshPhysicalMaterial({color:0x9ea1a7,metalness:1,roughness:.45}),2);emb.position.set(-(w-.25)*.12,.1,-.09);G.add(emb);
+    // flexkabel (amber polyimide) die onderaan uitsteekt en naar achter plooit
+    const fw=Math.min(w*.34,1.3),fpc=new T.MeshPhysicalMaterial({color:0xc06a12,metalness:.15,roughness:.35,clearcoat:.7,clearcoatRoughness:.15,transparent:true,opacity:.95,side:T.DoubleSide});
+    const L=front?.75:1.05,curve=new T.CurvePath();curve.add(new T.LineCurve3(new T.Vector3(0,-h/2+.25,-.095),new T.Vector3(0,-h/2-.05,-.095)));
+    curve.add(new T.QuadraticBezierCurve3(new T.Vector3(0,-h/2-.05,-.095),new T.Vector3(0,-h/2-.38,-.12),new T.Vector3(0,-h/2-.42,-.4)));
+    curve.add(new T.LineCurve3(new T.Vector3(0,-h/2-.42,-.4),new T.Vector3(0,-h/2-.42,-.4-L)));
+    const pts=curve.getSpacedPoints(48),pos=[],idx=[];pts.forEach((p,k)=>{pos.push(-fw/2,p.y,p.z,fw/2,p.y,p.z);if(k){const a=(k-1)*2;idx.push(a,a+1,a+2,a+1,a+3,a+2)}});
+    const fg=new T.BufferGeometry();fg.setAttribute("position",new T.Float32BufferAttribute(pos,3));fg.setIndex(idx);fg.computeVertexNormals();G.add(new T.Mesh(fg,fpc));
+    // koperbanen op de flex
+    const tr=decal(fw*.92,.28,(g,W,Hh)=>{g.clearRect(0,0,W,Hh);g.strokeStyle="rgba(240,180,90,.9)";g.lineWidth=W*.012;for(let k=0;k<9;k++){const x=W*(.1+k*.1);g.beginPath();g.moveTo(x,0);g.lineTo(x,Hh);g.stroke()}},0,{roughness:.3,metalness:.6});tr.position.set(0,-h/2+.1,-.0965);tr.rotation.y=Math.PI;G.add(tr);
+    // driver-IC + connectorbordje aan het einde
+    const ic=RB(fw*.45,.04,.32,.01,new T.MeshPhysicalMaterial({color:0x0b0b0c,roughness:.4,clearcoat:.6}),2);ic.position.set(0,-h/2-.39,-.4-L*.45);G.add(ic);
+    const cb=RB(fw*1.05,.06,.42,.02,new T.MeshPhysicalMaterial({color:0x10301f,roughness:.45,clearcoat:.6}),2);cb.position.set(0,-h/2-.42,-.4-L-.12);G.add(cb);
+    const con=RB(fw*.8,.12,.2,.02,new T.MeshPhysicalMaterial({color:0x1a1a1c,roughness:.5}),2);con.position.set(0,-h/2-.35,-.4-L-.12);G.add(con);
+    for(let k=0;k<4;k++){const c=RB(.1,.03,.06,.01,M.gold(),1);c.position.set(-fw*.42+k*fw*.28,-h/2-.38,-.4-L+.05);G.add(c)}
     G.userData={name:"screen",size:Math.max(w,h)};return G}
 
   // ---------- SENSOR (chip): keramische behuizing, iriserende die, golddraadjes, glas ----------
@@ -108,6 +134,11 @@ window.A6P2=function(T,R){
   function camera(o={}){const G=new T.Group(),Wd=7.28,H=4.72,D=3.31,fz=D/2,bare=!!o.bare;
     const sh=M.shell(),dark=new T.MeshStandardMaterial({color:0x060607,roughness:.85});
     G.add(RB(Wd,H,D,.62,sh,10));
+    // naad tussen voor- en achterschaal + lensvatting + schroefjes onderaan
+    const seam=RB(Wd+.006,H+.006,.028,.62,new T.MeshStandardMaterial({color:0x020203,roughness:.9}),6);seam.position.z=-fz+.9;G.add(seam);
+    const mount=lathe([[1.52,0],[1.86,0],[1.9,.03],[1.9,.1],[1.86,.13],[1.52,.13]],M.satin(),96);mount.position.set(1.5,.8,fz-.04);G.add(mount);
+    const mhole=new T.Mesh(new T.CircleGeometry(1.52,64),new T.MeshBasicMaterial({color:0x000000}));mhole.position.set(1.5,.8,fz+.02);G.add(mhole);
+    [-2.6,2.6].forEach(x=>{const s=new T.Mesh(new T.CylinderGeometry(.09,.09,.02,24),M.alu());s.position.set(x,-H/2-.005,-.6);G.add(s)});
     // groef rond de onderkant (snelkoppeling-basis)
     // voorscherm 1.46"
     const fs=screen(2.5,2.6,.3);fs.position.set(-2.05,.55,fz);if(!bare)G.add(fs);

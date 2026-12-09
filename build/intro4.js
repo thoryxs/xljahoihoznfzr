@@ -18,11 +18,11 @@
     {t:"Opslag",h:"50 GB ingebouwd",p:"64 GB aan boord, uit te breiden met microSD tot 1 TB."},
     {t:"",h:"Osmo Action 6",p:"4K tot 120 fps · 1/1.1″ sensor · waterdicht tot 20 m · 149 g"}];
   // ---- tijdlijn (s) ----
-  // elk onderdeel: B opbouw (elk stuk apart, uit elkaar), V golf naar 'schoon', AS stukken klikken één voor één in elkaar, M eigen moment, K afbreken
-  const PRES=2.3,ST=.26,NMOV=[7,6,6,4,2],SL=[{B:2.0,V:1.0,M:1.3,K:.9},{B:2.0,V:1.0,M:1.1,K:.9},{B:2.0,V:1.0,M:1.5,K:.9},{B:2.0,V:1.0,M:2.3,K:.9},{B:1.8,V:.9,M:1.9,K:.9}],A=[];
-  {let a=PRES;SL.forEach((s,k)=>{A.push(a);s.AS=(NMOV[k]-1)*ST+.9;s.A0=s.B+s.V+.15;s.M0=s.A0+s.AS;s.K0=s.M0+s.M;s.E=s.K0+s.K;a+=s.K0+.6})}
+  // elk onderdeel: B opbouw, V golf naar 'schoon', AS samenkomen (lens: telescoop, sensor: waaier, batterij: schelp; schermen en SD blijven heel), M eigen moment, K afbreken
+  const PRES=2.3,SL=[{B:2.0,V:1.0,AS:1.8,M:1.9,K:.9},{B:2.0,V:1.0,AS:1.9,M:1.6,K:.9},{B:2.0,V:1.0,AS:2.1,M:1.3,K:.9},{B:2.0,V:1.0,AS:.2,M:3.7,K:.9},{B:1.8,V:.9,AS:.2,M:3.0,K:.9}],A=[];
+  {let a=PRES;SL.forEach((s,k)=>{A.push(a);s.A0=s.B+s.V+.15;s.M0=s.A0+s.AS;s.K0=s.M0+s.M;s.E=s.K0+s.K;a+=s.K0+.6})}
   // finale: pas als het laatste onderdeel volledig afgebroken is. Exploded view in blokjes -> onderdelen slaan er één voor één in -> één golf vanaf de lens -> tonen, terugtrekken -> camera valt uiteen en de pagina komt van de randen binnen
-  const F0=A[4]+SL[4].E+.15,FA=F0+2.2,SPC=.48,SLM=.85,FR=FA+5*SPC+SLM+.45,FRd=1.6,FD=FR+FRd+.15,OUT0=FD+4.6,OUTd=1.5,END=OUT0+2.1;
+  const F0=A[4]+SL[4].E+.15,FA=F0+2.6,SPC=.48,SLM=.85,FR=FA+5*SPC+SLM+.45,FRd=1.6,FD=FR+FRd+.15,OUT0=FD+4.6,OUTd=1.5,END=OUT0+2.1;
   const CAPC=["left","right","left","right","left"];
   const cl=(v,a=0,b=1)=>Math.min(b,Math.max(a,v)),ease=t=>{t=cl(t);return 1-Math.pow(1-t,3)},eio=t=>{t=cl(t);return t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2},ss=(a,b,x)=>{const t=cl((x-a)/(b-a));return t*t*(3-2*t)},sm5=t=>{t=cl(t);return t*t*t*(t*(t*6-15)+10)};
   const bell=(m,a,h,d)=>sm5(m/a)*(1-sm5((m-a-h)/d));
@@ -78,10 +78,10 @@
     const mkU=()=>({uRev:{value:-99},uInv:{value:new T.Matrix4()},uO:{value:new T.Vector3()},uS:{value:new T.Vector3(1,1,1)},uN:{value:0},uF:{value:1}});
     function setU(U,F,inv,rv){U.uRev.value=rv;U.uInv.value.copy(inv);U.uO.value.copy(F.o);U.uS.value.copy(F.s);U.uN.value=F.n;U.uF.value=F.f}
     function patch(root,U){root.traverse(o=>{if(!o.isMesh)return;const mats=Array.isArray(o.material)?o.material:[o.material];
-      const nm=mats.map(m0=>{const m=m0.clone();m.onBeforeCompile=sh=>{for(const k in U)sh.uniforms[k]=U[k];
+      const nm=mats.map(m0=>{const m=m0.clone();if(m0.userData.sdk)m.extensions={derivatives:true};m.onBeforeCompile=sh=>{P.sdPatch(sh,m);for(const k in U)sh.uniforms[k]=U[k];
         sh.vertexShader="uniform mat4 uInv;varying vec3 vIp;\n"+sh.vertexShader.replace("#include <project_vertex>","#include <project_vertex>\n vec4 wq=vec4(transformed,1.);\n#ifdef USE_INSTANCING\n wq=instanceMatrix*wq;\n#endif\n vIp=(uInv*modelMatrix*wq).xyz;");
         sh.fragmentShader="uniform float uRev,uN,uF;uniform vec3 uO,uS;varying vec3 vIp;\n"+NZG+sh.fragmentShader.replace("#include <clipping_planes_fragment>","#include <clipping_planes_fragment>\n {vec3 q=vIp*uF;float fv=length((vIp-uO)*uS)+uN*(nz(q)+.5*nz(q*2.3+vec3(4.1,1.7,2.9)));if(fv>uRev)discard;}")};
-        m.customProgramCacheKey=()=>"rev5"+m0.type+(m0.map?1:0)+(m0.transparent?1:0);return m});o.material=Array.isArray(o.material)?nm:nm[0]})}
+        m.customProgramCacheKey=()=>"rev6"+m0.type+(m0.map?1:0)+(m0.transparent?1:0)+(m0.userData.sdk?"s":"");return m});o.material=Array.isArray(o.material)?nm:nm[0]})}
     function norm(model,size){const g=new T.Group(),b=new T.Box3().setFromObject(model),c=b.getCenter(new T.Vector3());model.position.sub(c);g.add(model);g.userData.c=c.clone();g.userData.k=size/Math.max(b.max.x-b.min.x,b.max.y-b.min.y);return g}
     // oppervlak-sampling (gewogen naar oppervlak)
     function sample(root,n){root.updateMatrixWorld(true);const inv=new T.Matrix4().copy(root.matrixWorld).invert(),tris=[];let tot=0;const a=new T.Vector3(),b=new T.Vector3(),c=new T.Vector3(),m=new T.Matrix4(),im=new T.Matrix4();
@@ -115,7 +115,7 @@
     function relParts(it){const m=it.model;m.updateMatrixWorld(true);IMw.copy(m.matrixWorld).invert();it.parts.forEach((p,j)=>it.PM[j].multiplyMatrices(IMw,p.o.matrixWorld))}
     function partW(it,Mb){relParts(it);it.parts.forEach((p,j)=>it.PW[j].multiplyMatrices(Mb,it.PM[j]))}
     function exAll(it,f){it.parts.forEach((p,j)=>it.model.userData.setEx(j,f))}
-    function mkItem(model,cf){const ud=model.userData;if(!ud.parts){ud.parts=[{o:model,ex:new T.Vector3()}];ud.setEx=()=>{}}const parts=ud.parts;
+    function mkItem(model,cf){const ud=model.userData;if(!ud.parts){ud.parts=[{o:model,ex:new T.Vector3()}];ud.setEx=()=>{}}const parts=ud.parts;if(cf.noex)parts.forEach(p=>{p.ex.set(0,0,0);p.rz=0});
       parts.forEach((p,j)=>ud.setEx(j,0));
       const pivot=new T.Group(),inner=norm(model,cf.sz);pivot.add(inner);S.add(pivot);
       const U=mkU();patch(model,U);const k=inner.userData.k,c=inner.userData.c;inner.scale.setScalar(k);
@@ -146,12 +146,12 @@
     const camBare=P.camera({bare:true}),ANC=camBare.userData.anchors,fz=3.31/2;
     const lensM=P.lens();lensM.userData.aperture(.35);
     const CF=[
-      {sz:3.1,n:1900,cs:.055,cor:1,build:"swirl",pos:[.28,.02,0],posP:[0,.2,.7],rx:[.1,-1.45,0],rot:[.1,-.62,0],spin:.4,rev:{o:[.5,.5,0],s:[.3,.3,1],n:.2,f:2.2},peel:[0,0,1]},
-      {sz:2.9,n:1800,cs:.05,cor:2,build:"drop",pos:[-.24,0,0],posP:[0,.2,.8],rx:[-1.25,.5,0],rot:[-1.0,.62,0],spin:.5,rev:{o:[.5,.5,0],s:[.25,.25,1],n:.15,f:2.6},peel:[0,0,1]},
-      {sz:2.9,n:1800,cs:.06,cor:3,build:"fill",pos:[.24,-.02,0],posP:[0,.2,.7],rx:[.42,-.7,0],rot:[-.14,-.5,-.1],spin:.4,rev:{o:[.5,.5,.5],s:[1,1,1],n:.22,f:2.0},peel:[0,.4,.7]},
-      {sz:3.0,n:1400,cs:.055,cor:0,build:"scan",pos:[-.31,.06,-.6],posP:[0,.3,.72],rx:[.1,1.05,0],rot:[.06,.4,0],spin:.22,rev:{o:[.5,.5,0],s:[.25,.25,1],n:.18,f:2.2},peel:[0,0,1]},
-      {sz:1.5,n:1000,cs:.045,cor:0,build:"scan",pos:[-.03,-.09,1.6],posP:[0,-.02,.72],rx:[.06,-1.0,0],rot:[.04,-.38,0],spin:.22,rev:{o:[.5,.5,0],s:[.25,.25,1],n:.12,f:3},peel:[0,0,1]},
-      {sz:2.15,n:1300,cs:.045,cor:4,build:"stream",pos:[.22,.02,1.0],posP:[0,.2,.8],rx:[.25,.95,.1],rot:[.12,.5,.2],spin:1.0,rev:{o:[.5,.5,0],s:[.3,.3,1],n:.12,f:3.5},peel:[0,0,1]}];
+      {sz:3.1,n:1900,cs:.055,cor:1,build:"swirl",pos:[.28,.02,0],posP:[0,.2,.7],asm:"tele",rx:[.1,-1.45,0],rot:[.1,-.62,0],spin:.4,rev:{o:[.5,.5,0],s:[.3,.3,1],n:.2,f:2.2},peel:[0,0,1]},
+      {sz:2.9,n:1800,cs:.05,cor:2,build:"drop",pos:[-.24,0,0],posP:[0,.2,.8],asm:"fan",rx:[-1.25,.5,0],rot:[-1.0,.62,0],spin:.5,rev:{o:[.5,.5,0],s:[.25,.25,1],n:.15,f:2.6},peel:[0,0,1]},
+      {sz:2.9,n:1800,cs:.06,cor:3,build:"fill",pos:[.24,-.02,0],posP:[0,.2,.7],asm:"case",dl:[0,.1,.38,.38,.62,.62],rx:[.42,-.7,0],rot:[-.14,-.5,-.1],spin:.4,rev:{o:[.5,.5,.5],s:[1,1,1],n:.22,f:2.0},peel:[0,.4,.7]},
+      {sz:3.0,n:1400,cs:.055,cor:0,build:"scan",noex:1,pos:[-.31,.06,-.6],posP:[0,.3,.72],rx:[.1,1.05,0],rot:[.2,.4,0],spin:.22,rev:{o:[.5,.5,0],s:[.25,.25,1],n:.18,f:2.2},peel:[0,0,1]},
+      {sz:1.5,n:1000,cs:.045,cor:0,build:"scan",noex:1,pos:[-.03,-.09,1.6],posP:[0,-.02,.72],rx:[.06,-1.0,0],rot:[.04,-.38,0],spin:.22,rev:{o:[.5,.5,0],s:[.25,.25,1],n:.12,f:3},peel:[0,0,1]},
+      {sz:2.15,n:1300,cs:.045,cor:4,build:"stream",noex:1,pos:[.22,.02,1.0],posP:[0,.2,.8],rx:[.25,.95,.1],rot:[.12,.42,.2],spin:.45,rev:{o:[.5,.5,0],s:[.3,.3,1],n:.12,f:3.5},peel:[0,0,1]}];
     const IT=[lensM,P.sensor(),P.battery(),P.screen(5.7,3.3,.32),P.screen(2.5,2.6,.3,true),P.sd()].map((m,i)=>mkItem(m,CF[i]));
     const SLOT=[0,1,2,3,3,4];
     const ASM=[ANC.lens,ANC.sensor,ANC.battery,{p:new T.Vector3(0,.15,-fz),r:new T.Euler(0,Math.PI,0),s:1},{p:new T.Vector3(-2.05,.55,fz),r:new T.Euler(0,0,0),s:1},ANC.sd];
@@ -190,10 +190,16 @@
     // ---- blokjes ----
     // mode 0 = instromen (baan per 'manier'), mode 1 = de 3D-golf maakt het onderdeel schoon: blokjes laten los weg van de oorsprong en krimpen,
     // mode 2 = afbreken: de golf loopt terug, blokjes verschijnen op het oppervlak en vliegen weg (één willekeurige richting, of in de outro naar alle kanten)
+    // draaikolk (finale): elk blokje komt van ver rond de camera binnen langs een spiraal om één as; snelheid -> lichtstreep
+    const VA=new T.Vector3(.12,1,.28).normalize(),XV=new T.Vector3(1,0,0),vk=new T.Vector3(),v1=new T.Vector3(),v2=new T.Vector3();
+    function vpos(a,cr,ctr,out){out.subVectors(tv,ctr);const r0=out.length();if(r0<1e-4)out.set(cr.r-.5,cr.r2-.5,cr.r3-.5);out.normalize();
+      const th=a*a*(3.2+cr.r*3.4)*(cr.r2>.12?1:-1),c=Math.cos(th),sn=Math.sin(th);vk.crossVectors(VA,out);const kd=VA.dot(out);
+      out.multiplyScalar(c).addScaledVector(vk,sn).addScaledVector(VA,kd*(1-c));
+      return out.multiplyScalar(r0+a*a*(6.5+cr.r3*7.5)).add(ctr).addScaledVector(VA,a*(cr.r4-.5)*7.5)}
     function cubeRun(o,ci){const{tg,n,off,PW,u,mode,F,rv,H,dur,sz,imp,tt,bd,build,inv}=o,qq=o.q,kc=o.k;
       if(o.Ow)W0v.copy(o.Ow);if(o.peel)pW.copy(o.peel).applyQuaternion(qq);else pW.set(0,0,0);nW.set(0,0,1).applyQuaternion(qq);
       if(build==="arc")for(let j=0;j<5;j++)corner(j,MID,CD[j]).sub(o.ctr).normalize();
-      for(let i=0;i<n&&ci<NC;i++,ci++){const cr=CR[off+i],g=tg[i];
+      for(let i=0;i<n&&ci<NC;i++,ci++){const cr=CR[off+i],g=tg[i];let stx=1,hot=0;
         tv.copy(g.p).applyMatrix4(PW[g.pi]);lp.copy(tv).applyMatrix4(inv);
         const fv=fld(F,lp),jt=cr.r5*.05*H;let sc=0;
         if(mode===2){const b=(fv+jt-rv)/H*dur;
@@ -202,6 +208,7 @@
             o3.quaternion.copy(qq).slerp(cr.q,ss(0,1.2,b));sc=sz*ss(0,.14,b)*(1-ss(o.burst?.9:.75,o.burst?1.6:1.35,b))*(cr.r>.94?1.4:1)}}
         else{let dl,du;
           if(build==="arc"){const kk=kc<0?i%5:kc,cd=CD[kk],proj=((tv.x-o.ctr.x)*cd.x+(tv.y-o.ctr.y)*cd.y+(tv.z-o.ctr.z)*cd.z)/4;dl=(.5-.5*cl(proj,-1,1))*.6+cr.r4*.25;du=1.05+cr.r5*.5}
+          else if(build==="vortex"){dl=(o.d0||0)+cr.r4*.75+cr.r*.2;du=1.35+cr.r5*.75}
           else{dl=bd[i]*.95+cr.r4*.15;du=.75+cr.r5*.3}
           const x=(u-dl)/du;
           if(x>0){const e=x>=1?1:1-Math.pow(1-x,4),a=1-e;corner(kc<0?i%5:kc,cr,s0);
@@ -212,12 +219,15 @@
             o3.position.set(a*a*s0.x+2*a*e*cp.x+e*e*lt.x,a*a*s0.y+2*a*e*cp.y+e*e*lt.y,a*a*s0.z+2*a*e*cp.z+e*e*lt.z);
             if(build==="stream"&&a>0){hx.set(-(lt.y-s0.y),lt.x-s0.x,0).normalize();const ph=e*10+(cr.r2>.5?Math.PI:0),rr=a*.6;o3.position.addScaledVector(hx,Math.sin(ph)*rr);o3.position.z+=Math.cos(ph)*rr}
             o3.quaternion.copy(cr.q).slerp(qq,sm5(e));sc=sz*(.3+.7*ss(0,.45,x))*(cr.r>.94?1.4:1);
+            if(build==="vortex"){vpos(a,cr,o.vc,v1);o3.position.copy(v1);
+              if(a>0){const x2=Math.max(0,x-.025),e2=1-Math.pow(1-x2,4);vpos(1-e2,cr,o.vc,v2);v1.sub(v2);const sp=v1.length()/(.025*du);
+                if(sp>1e-3){stx=1+Math.min(5.5,sp*.075);hot=Math.min(.85,(stx-1)*.3);qa.setFromUnitVectors(XV,v1.normalize());o3.quaternion.copy(qa).slerp(qq,ss(.55,1,e))}}}
             if(mode===1){const ag=(rv-fv-jt)/H*dur;if(ag>0){nn.subVectors(tv,W0v).normalize().addScaledVector(pW,.9).normalize();const e2=Math.pow(ag,1.6);o3.position.addScaledVector(nn,e2*2.2);o3.position.y-=ag*ag*.35;o3.quaternion.slerp(cr.q,ss(0,.7,ag));sc*=1-ss(0,.5,ag)}}}}
         // schokgolf bij elke inslag: ring die over de blokjes loopt, ze even naar buiten duwt en oplicht
         let wv=0;if(imp&&sc>1e-4){for(let m=0;m<imp.length;m++){const ta=tt-imp[m].t0;if(ta<=0||ta>1.2)continue;const d=tv.distanceTo(imp[m].p);wv+=Math.exp(-Math.pow((d-ta*6.5)*1.5,2))*Math.exp(-ta*2.4)}
           if(wv>0){nn.subVectors(tv,o.bc);nn.normalize();o3.position.addScaledVector(nn,wv*.3);sc*=1+wv*.8}}
-        if(sc<=1e-4){o3.scale.setScalar(0);o3.position.set(0,-99,0)}else o3.scale.setScalar(sc);
-        o3.updateMatrix();cubes.setMatrixAt(ci,o3.matrix);if(wv>0){cw.copy(g.c).lerp(WH,Math.min(1,wv*.9));cw.toArray(ccol,ci*3)}else g.c.toArray(ccol,ci*3)}
+        if(sc<=1e-4){o3.scale.setScalar(0);o3.position.set(0,-99,0)}else o3.scale.set(sc*stx,sc*(1-.035*(stx-1)),sc*(1-.035*(stx-1)));
+        o3.updateMatrix();cubes.setMatrixAt(ci,o3.matrix);if(wv>0||hot>0){cw.copy(g.c).lerp(WH,Math.min(1,wv*.9+hot));cw.toArray(ccol,ci*3)}else g.c.toArray(ccol,ci*3)}
       return ci}
 
     // ---- sterren (Paramount-stijl) in de finale ----
@@ -244,22 +254,29 @@
     const eu=new T.Euler(0,0,0,"YXZ"),vP=new T.Vector3(),vS=new T.Vector3(),q1=new T.Quaternion();
     function pose(it,i,t,u,live){const cf=it.cf,s=SL[SLOT[i]],m=u-s.M0,pt=portrait,ud=it.model.userData;
       let x=(pt?cf.posP[0]:cf.pos[0])*hw,y=(pt?cf.posP[1]:cf.pos[1])*hh+Math.sin(t*.9+i*1.7)*.05,z=pt?0:cf.pos[2],sc=pt?cf.posP[2]:1;
-      // van de 'exploded'-hoek naar de heldenhoek terwijl de stukken inklikken
-      const w=eio((u-s.A0+.2)/(s.AS+.3)),drift=(-.5+eio(u/(s.E+.4)))*cf.spin;
+      // van de 'exploded'-hoek naar de heldenhoek terwijl de stukken samenkomen
+      const w=eio((u-s.A0+.2)/(Math.max(s.AS,1.7)+.3)),drift=(-.5+eio(u/(s.E+.4)))*cf.spin;
       let rx=cf.rx[0]+(cf.rot[0]-cf.rx[0])*w,ry=cf.rx[1]+(cf.rot[1]-cf.rx[1])*w+drift,rz=cf.rx[2]+(cf.rot[2]-cf.rx[2])*w;
-      // stukken: uit elkaar tot A0, dan één voor één inklikken (eerst wat terug, dan hard erin)
-      it.mov.forEach((j,r)=>{const xx=cl((u-s.A0-r*ST)/.55),a=xx>=1?1:3.2*xx*xx*xx-2.2*xx*xx;ud.setEx(j,(1-a)*(portrait?.68:1))});
+      // stukken komen vloeiend samen (geen klikken): telescoop = alles tegelijk, waaier = lagen draaien en zakken samen, schelp = binnenkant eerst, dan sluit de behuizing
+      const nm=it.mov.length,AS=s.AS;
+      it.mov.forEach((j,r)=>{let f;
+        if(cf.asm==="tele"){const x=cl((u-s.A0-r*.05)/(AS-.05*(nm-1)));f=1-eio(x)}
+        else if(cf.asm==="fan"){const x=cl((u-s.A0-r*.07)/(AS-.07*(nm-1)));f=1-sm5(x)}
+        else{const d=cf.dl[r]*AS,x=cl((u-s.A0-d)/(AS*.62));f=1-eio(x)}
+        ud.setEx(j,f*(portrait?.68:1))});
       if(i===0){const op=bell(m-.1,.35,.25,.45);if(live)ud.aperture(.35+.6*op)}   // lens: diafragma gaat even open en dicht
       if(i===1){const g=bell(m,.4,.3,.4);rx+=.3*g}                                  // sensor kantelt naar je toe
       if(i===2){const g=bell(m,.5,.45,.5);rx+=.9*g;ry+=.25*g}                       // batterij toont de gouden contacten
-      if(i===3||i===4){const on=sm5(m/.35);if(live)ud.on(on,1+.5*Math.exp(-Math.max(0,m-.3)*5)*on);ry+=(i===3?1:-1)*Math.PI*sm5((m-1.0)/.95)}   // schermen gaan aan en draaien om
-      if(i===5){ry+=Math.PI*2*sm5(m/1.1);z+=.6*bell(m,.5,.1,.6)}                     // microSD draait als een munt
+      if(i===3||i===4){const dl=i===3?.15:.55,p=ss(dl,dl+.6,m);   // schermen ontwaken: een lichtlijn die opengaat, kort fel, dan het live-beeld
+        if(live){ud.wake(.004+.996*Math.pow(p,1.6));ud.on(Math.min(1,p*14),1+1.6*(1-p)*ss(dl,dl+.08,m)+.25*Math.exp(-Math.max(0,m-dl-.6)*4)*p)}
+        const g=eio((m-.9)/2.2);if(i===4){x+=(pt?.05:.07)*hw*g;y+=(pt?-.02:.03)*hh*g;z+=1.3*g;ry+=.22*g;rx-=.05*g}else{z-=.5*g;ry-=.12*g}}   // het kleine scherm schuift naar voren
+      if(i===5){const g=bell(m,1.1,.8,1.0);rx+=.4*g;ry+=.18*eio(m/2.6);z+=.7*g;y+=.04*hh*g}      // microSD komt naar je toe en kantelt in de lichtveeg
       eu.set(rx,ry,rz);q1.setFromEuler(eu);vP.set(x,y,z);vS.setScalar(sc);it.MD.compose(vP,q1,vS);it.qd.copy(q1);it.IV.copy(it.MD).invert()}
-    // klik-ringen: als een stuk op zijn plek klikt, een dunne lichtring in het vlak van de verbinding
+    // schokgolf-ringen voor de inslagen in de finale
     const rgc=document.createElement("canvas");rgc.width=rgc.height=256;{const x=rgc.getContext("2d"),gr=x.createRadialGradient(128,128,0,128,128,128);gr.addColorStop(0,"rgba(255,255,255,0)");gr.addColorStop(.6,"rgba(200,215,255,0)");gr.addColorStop(.84,"rgba(225,235,255,.25)");gr.addColorStop(.9,"rgba(255,255,255,1)");gr.addColorStop(.94,"rgba(210,225,255,.15)");gr.addColorStop(1,"rgba(200,215,255,0)");x.fillStyle=gr;x.fillRect(0,0,256,256)}
     const rgT=new T.CanvasTexture(rgc),RINGS=[];for(let i=0;i<12;i++){const m=new T.Mesh(new T.PlaneGeometry(2,2),new T.MeshBasicMaterial({map:rgT,transparent:true,blending:T.AdditiveBlending,depthWrite:false,side:T.DoubleSide,color:new T.Color(.55,.58,.68)}));m.visible=false;m.frustumCulled=false;S.add(m);RINGS.push(m)}
-    const CLK=[];IT.forEach((it,i)=>{const s=SL[SLOT[i]];it.mov.forEach((j,r)=>CLK.push({t:A[SLOT[i]]+s.A0+r*ST+.55,i,j}))});
     const Z1=new T.Vector3(0,0,1);
+    const DB=[],DBC=new T.Color(0x80858e);for(let i=0;i<6*320;i++){const u=rnd()*2-1,ph=rnd()*6.283,r=Math.sqrt(1-u*u);DB.push({d:new T.Vector3(r*Math.cos(ph),u,r*Math.sin(ph)),sp:2.4+Math.pow(rnd(),1.5)*6.5,sz:.024+rnd()*.034,life:.7+rnd()*.65,q:new T.Quaternion().setFromEuler(new T.Euler(rnd()*6,rnd()*6,rnd()*6)),ax:new T.Vector3(rnd()-.5,rnd()-.5,rnd()-.5).normalize(),w:(rnd()-.5)*18})}
     let camScale=.62;
     const qC=new T.Quaternion(),qW=new T.Quaternion(),aw=new T.Vector3(),exL=new T.Vector3(),exV=new T.Vector3(),ctrV=new T.Vector3(),FOw=new T.Vector3(),ow=new T.Vector3(),invCam=new T.Matrix4(),gp=new T.Vector3();
 
@@ -282,9 +299,11 @@
       // camera: rustige drift; per onderdeel een trage dolly in en terug; finale: in voor de inslagen, daarna rustig achteruit (niet te dicht)
       {let push=0;for(let k=0;k<5;k++){const x=(t-A[k])/(SL[k].E+.6);if(x>0&&x<1)push+=Math.sin(Math.PI*x)*.9}
         const fa=eio((t-FA)/(FD-FA)),fo=eio((t-FD+.4)/(END-FD+.4)),fy=eio((t-FR)/(FD+1.2-FR))*(portrait?.5:1);
-        const ang=Math.sin(t*.13)*.04+fa*.22-fo*.3,dist=CAMZ-push-fa*2.2+fo*5.4;
-        C.position.set(Math.sin(ang)*dist,.6+Math.sin(t*.11)*.25+fa*.8-fo*.3,Math.cos(ang)*dist);C.lookAt(0,fa*.15-fy*.65,0);C.rotateZ(Math.sin(t*.2)*.01);
-        let sk=0;for(let oi=0;oi<6;oi++){const d=t-(FA+oi*SPC+SLM);if(d>0)sk+=Math.exp(-d*9)*(oi===5?1.6:1)}for(const c of CLK){const d=t-c.t;if(d>0&&d<.4)sk+=Math.exp(-d*16)*.35}if(sk>.002){C.position.x+=(Math.sin(t*97)+Math.sin(t*61))*.5*sk*.09;C.position.y+=(Math.sin(t*83)+Math.cos(t*47))*.5*sk*.07;C.rotateZ(Math.sin(t*71)*sk*.004)}}
+        const swF=ss(F0-.9,F0+.9,t)*(1-eio((t-F0-.9)/(FR+.3-F0-.9)));   // camera zwaait mee met de draaikolk
+        const ang=Math.sin(t*.13)*.04+fa*.22-fo*.3-.5*swF,dist=CAMZ-push-fa*2.2+fo*5.4+1.2*swF;
+        C.position.set(Math.sin(ang)*dist,.6+Math.sin(t*.11)*.25+fa*.8-fo*.3+1.3*swF,Math.cos(ang)*dist);
+        {const dL=t-(FA+5*SPC+SLM),kick=dL>0?Math.exp(-dL*3.2)*(1-Math.exp(-dL*28)):0,fv=28-3*kick;if(Math.abs(C.fov-fv)>1e-4){C.fov=fv;C.updateProjectionMatrix()}}C.lookAt(0,fa*.15-fy*.65,0);C.rotateZ(Math.sin(t*.2)*.01);
+        let sk=0;for(let oi=0;oi<6;oi++){const d=t-(FA+oi*SPC+SLM);if(d>0)sk+=Math.exp(-d*9)*(oi===5?1.6:1)}if(sk>.002){C.position.x+=(Math.sin(t*97)+Math.sin(t*61))*.5*sk*.09;C.position.y+=(Math.sin(t*83)+Math.cos(t*47))*.5*sk*.07;C.rotateZ(Math.sin(t*71)*sk*.004)}}
       S.userData.dust.rotation.y=t*.008;S.userData.dust.position.y=Math.sin(t*.1)*.3;
       let ci=0;
       const fin=t>=F0-.05;
@@ -316,26 +335,34 @@
         const sp=SPIN[i];qS.setFromAxisAngle(sp[0],sp[1]*(1-a));qI.copy(qW).multiply(qS);it.pivot.quaternion.copy(qI);it.pivot.scale.setScalar(sA);
         it.model.position.set(0,0,0);it.pivot.updateMatrixWorld(true);
         const ud=it.model.userData;exAll(it,0);if(i===0)ud.aperture(.35);partW(it,it.MB.multiplyMatrices(it.pivot.matrixWorld,it.SK));
-        if(i===3||i===4){const on=sm5((t-FD-.15)/.5);ud.on(on,1+.45*Math.exp(-Math.max(0,t-FD-.5)*4)*on)}   // schermen gaan aan als de camera af is
+        if(i===3||i===4){ud.wake(1);const on=sm5((t-FD-.15)/.5);ud.on(on,1+.45*Math.exp(-Math.max(0,t-FD-.5)*4)*on)}   // schermen gaan aan als de camera af is
         IMP[oi].t0=FA+oi*SPC+SLM;IMP[oi].p.copy(an.p).applyMatrix4(camG.matrixWorld);
         setU(it.U,FF,invCam,uRF);it.model.visible=t>=FR;
         const ctr=ctrV.copy(it.inner.userData.c).applyMatrix4(it.MB);
-        if(t<FR+FRd+.7)ci=cubeRun({tg:it.tg,n:FINN[i],off:it.off,PW:it.PW,k:it.cf.cor,u:t-F0,ctr,mode:t<FR?0:1,F:FF,inv:invCam,rv:RV,H:HF,dur:FRd,sz:.055,q:qI,imp:IMP,tt:t,bc:camG.position,build:"arc",Ow:FOw},ci);
+        if(t<FR+FRd+.7)ci=cubeRun({tg:it.tg,n:FINN[i],off:it.off,PW:it.PW,k:it.cf.cor,u:t-F0,ctr,mode:t<FR?0:1,F:FF,inv:invCam,rv:RV,H:HF,dur:FRd,sz:.055,q:qI,imp:IMP,tt:t,bc:camG.position,build:"vortex",vc:camG.position,d0:oi*.07,Ow:FOw},ci);
         else if(t>=OUT0&&(i===0||i===3||i===4))ci=cubeRun({tg:it.tg,n:FINN[i],off:it.off,PW:it.PW,k:it.cf.cor,u:0,mode:2,F:FF,inv:invCam,rv:RO,H:HF,dur:OUTd,sz:.055,q:qI,bc:camG.position,burst:true},ci);
         if(t>FD+.2&&(i===1||i===2||i===5))it.pivot.visible=false});
       // behuizing: stromen uit alle 5 hoeken
       camG.visible=t>=FR-.02;
       if(fin){setU(BODY.U,FF,invCam,uRF);
-        if(t<FR+FRd+.7)ci=cubeRun({tg:BODY.tg,n:BODY.tg.length,off:BODY.off,PW:BODY.PW,k:-1,u:t-F0,ctr:camG.position,mode:t<FR?0:1,F:FF,inv:invCam,rv:RV,H:HF,dur:FRd,sz:.055,q:qCam,imp:IMP,tt:t,bc:camG.position,build:"arc",Ow:FOw},ci);
+        if(t<FR+FRd+.7)ci=cubeRun({tg:BODY.tg,n:BODY.tg.length,off:BODY.off,PW:BODY.PW,k:-1,u:t-F0,ctr:camG.position,mode:t<FR?0:1,F:FF,inv:invCam,rv:RV,H:HF,dur:FRd,sz:.055,q:qCam,imp:IMP,tt:t,bc:camG.position,build:"vortex",vc:camG.position,d0:.3,Ow:FOw},ci);
         else if(t>=OUT0)ci=cubeRun({tg:BODY.tg,n:BODY.tg.length,off:BODY.off,PW:BODY.PW,k:-1,u:0,mode:2,F:FF,inv:invCam,rv:RO,H:HF,dur:OUTd,sz:.055,q:qCam,bc:camG.position,burst:true},ci)}
-      {let ri=0;if(t<F0-.05)for(const c of CLK){const ta=t-c.t;if(ta<0||ta>.42||ri>=RINGS.length)continue;const it=IT[c.i],rg=RINGS[ri++];
-          rg.visible=true;rg.position.copy(it.pc[c.j]).applyMatrix4(it.PW[c.j]);nn.copy(it.parts[c.j].ex).normalize().applyQuaternion(it.qd);rg.quaternion.setFromUnitVectors(Z1,nn);
-          const Rr=Math.min(.95,Math.max(.22,it.pr[c.j]*it.k*.8*(portrait?it.cf.posP[2]:1)));rg.scale.setScalar(Rr*(.7+ta*1.5));rg.material.opacity=Math.pow(1-ta/.42,2)*.6}
-        for(;ri<RINGS.length;ri++)RINGS[ri].visible=false}
+      // finale-inslagen: schokgolf-ring + vonken van blokjes die wegspatten (bij de laatste, de lens, het grootst)
+      {for(let k=0;k<RINGS.length;k++)RINGS[k].visible=false;
+        if(fin&&t<FR+1.6)for(let oi=0;oi<6;oi++){const ta=t-(FA+oi*SPC+SLM);if(ta<=0||ta>1.4)continue;const big=oi===5,p0=IMP[oi].p,pk=portrait?.6:1;
+          if(ta<.8){const rg=RINGS[oi];rg.visible=true;rg.position.copy(p0);rg.quaternion.copy(C.quaternion);rg.scale.setScalar((.25+ta*(big?8.5:5.5))*pk);rg.material.opacity=Math.pow(1-ta/.8,2.5)*(big?.9:.4)}
+          const nd=big?320:170;cp.subVectors(C.position,p0).normalize();lp.subVectors(p0,camG.position).normalize();
+          for(let k=0;k<nd&&ci<NC;k++,ci++){const d=DB[oi*320+k];
+            if(ta>d.life){o3.scale.setScalar(0);o3.position.set(0,-99,0);o3.updateMatrix();cubes.setMatrixAt(ci,o3.matrix);continue}
+            nn.copy(lp).multiplyScalar(.9).add(d.d).addScaledVector(cp,.5).normalize();
+            o3.position.copy(p0).addScaledVector(nn,d.sp*(big?1.35:1)*pk*(1-Math.exp(-ta*3.2))/3.2);o3.position.y-=.9*ta*ta;
+            o3.quaternion.setFromAxisAngle(d.ax,d.w*ta).multiply(d.q);o3.scale.setScalar(d.sz*(big?1.2:1)*ss(0,.04,ta)*(1-ss(d.life*.45,d.life,ta)));o3.updateMatrix();cubes.setMatrixAt(ci,o3.matrix);
+            cw.copy(WH).multiplyScalar(1.15).lerp(DBC,ss(.08,.55,ta));cw.toArray(ccol,ci*3)}}}
       updStars(t);hideFrom(ci);cubes.instanceMatrix.needsUpdate=true;cubes.instanceColor.needsUpdate=true;
       // lichtveeg + lensglinster
-      {let sw=0,sx=0;for(let k=0;k<5;k++){const m=t-A[k]-SL[k].M0,M=SL[k].M;if(m>-.3&&m<M+.3){sw=Math.max(sw,bell(m+.3,.4,M-.5,.4));sx=(m+.3)/(M+.6)}}
+      {let sw=0,sx=0;const SWK=[1,1,.6,.28,.35];for(let k=0;k<5;k++){const m=t-A[k]-SL[k].M0,M=SL[k].M;if(m>-.3&&m<M+.3){sw=Math.max(sw,bell(m+.3,.4,M-.5,.4)*SWK[k]);sx=(m+.3)/(M+.6)}}
         {const m=t-(FD-.4);if(m>0&&m<2.2){sw=Math.max(sw,bell(m,.4,1.2,.6)*1.2);sx=m/2.2}}
+        for(let oi=0;oi<6;oi++){const d=t-(FA+oi*SPC+SLM);if(d>0&&d<.7){const f=Math.exp(-d*7)*(oi===5?1.2:.65);if(f>sw){sw=f;sx=.5}}}
         swp.intensity=sw*4.5;swp.position.set(-14+28*sx,6,7);
         const g0=bell(t-A[0]-SL[0].M0+.05,.18,.05,.45),g1=bell(t-(FD+.55),.2,.05,.6)*1.2,g2=bell(t-(OUT0+1.05),.15,.05,.5)*.9,gA=Math.max(g0,g1,g2);
         glint.visible=gA>.01;if(glint.visible){if(t<F0){const L=IT[0];gp.set(0,0,L.zf).applyMatrix4(L.MD)}else gp.set(ANC.lens.p.x,ANC.lens.p.y,ANC.lens.p.z+.62).applyMatrix4(camG.matrixWorld);

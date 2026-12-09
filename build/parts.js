@@ -122,7 +122,7 @@ window.A6THREE=(function(){let p=null;return function(){if(p)return p;
   const EX="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/";
   function load(u){return new Promise((res,rej)=>{const s=document.createElement("script");s.src=u;s.onload=res;s.onerror=rej;document.head.appendChild(s)})}
   p=(window.THREE?Promise.resolve():load("https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"))
-    .then(()=>{let q=Promise.resolve();["loaders/GLTFLoader.js","environments/RoomEnvironment.js","geometries/RoundedBoxGeometry.js","shaders/CopyShader.js","shaders/LuminosityHighPassShader.js","postprocessing/EffectComposer.js","postprocessing/RenderPass.js","postprocessing/ShaderPass.js","postprocessing/UnrealBloomPass.js"].forEach(f=>{q=q.then(()=>load(EX+f))});return q})
+    .then(()=>{let q=Promise.resolve();["loaders/GLTFLoader.js","environments/RoomEnvironment.js","geometries/RoundedBoxGeometry.js","shaders/CopyShader.js","shaders/LuminosityHighPassShader.js","postprocessing/EffectComposer.js","postprocessing/RenderPass.js","postprocessing/ShaderPass.js","postprocessing/UnrealBloomPass.js","lights/RectAreaLightUniformsLib.js"].forEach(f=>{q=q.then(()=>load(EX+f).catch(e=>{if(!/RectArea/.test(f))throw e}))});return q})
     .then(()=>new Promise((res,rej)=>{const b=atob(A6GLB),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);new THREE.GLTFLoader().parse(u.buffer,"",g=>res(g.scene),rej)}));
   return p}})();
 window.A6ENV=function(T,R,S,warm){const pm=new T.PMREMGenerator(R);let tex;

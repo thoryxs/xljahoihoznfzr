@@ -114,21 +114,6 @@ vec3 sdPert(vec3 sp,vec3 sn,vec2 dh,float fd){vec3 sx=dFdx(sp),sy=dFdy(sp),r1=cr
   function crr(g,x,y,w,h,r){g.beginPath();g.moveTo(x+r,y);g.lineTo(x+w-r,y);g.quadraticCurveTo(x+w,y,x+w,y+r);g.lineTo(x+w,y+h-r);g.quadraticCurveTo(x+w,y+h,x+w-r,y+h);g.lineTo(x+r,y+h);g.quadraticCurveTo(x,y+h,x,y+h-r);g.lineTo(x,y+r);g.quadraticCurveTo(x,y,x+r,y);g.closePath()}
   function qrDraw(g,qx,qy,qs,seed,fg="#16171a",bg="#e8e9eb"){let q=seed;const qr=()=>{q=(q*16807)%2147483647;return q/2147483647};const cs=qs/21;g.fillStyle=bg;crr(g,qx-cs,qy-cs,qs+2*cs,qs+2*cs,cs*.6);g.fill();g.fillStyle=fg;
     for(let i=0;i<21;i++)for(let j=0;j<21;j++){const f=(i<7&&j<7)||(i<7&&j>13)||(i>13&&j<7);const on=f?((i%14===0||i%14===6||j%14===0||j%14===6||(i%14>1&&i%14<5&&j%14>1&&j%14<5))&&!(i>6&&i<14)&&!(j>6&&j<14)):qr()>.5;if(on)g.fillRect(qx+j*cs,qy+i*cs,cs+.5,cs+.5)}}
-  // live-beeld op de AMOLED-schermen: bergweg bij dageraad + camera-UI
-  function liveView(g,W,H,front){const sky=g.createLinearGradient(0,0,0,H);sky.addColorStop(0,"#0a1330");sky.addColorStop(.42,"#25407c");sky.addColorStop(.64,"#7a70b2");sky.addColorStop(.76,"#d9aac8");sky.addColorStop(1,"#2a2546");g.fillStyle=sky;g.fillRect(0,0,W,H);
-    const sun=g.createRadialGradient(W*.66,H*.66,0,W*.66,H*.66,H*.55);sun.addColorStop(0,"rgba(255,244,252,.95)");sun.addColorStop(.12,"rgba(255,215,238,.5)");sun.addColorStop(1,"rgba(255,200,230,0)");g.fillStyle=sun;g.fillRect(0,0,W,H);
-    let q=5;const r=()=>{q=(q*16807)%2147483647;return q/2147483647};
-    [["#4b4a88",.62,.12],["#2b2e5e",.7,.14],["#151a38",.8,.17]].forEach(([c,b,a])=>{g.fillStyle=c;g.beginPath();g.moveTo(0,H);for(let x=0;x<=W+1;x+=W/28)g.lineTo(x,H*b-H*a*Math.abs(Math.sin(x/W*7+r()*1.6))*(.45+r()*.7));g.lineTo(W,H);g.closePath();g.fill()});
-    g.fillStyle="#0b0e1e";g.beginPath();g.moveTo(W*.12,H);g.quadraticCurveTo(W*.48,H*.88,W*.55,H*.79);g.lineTo(W*.585,H*.79);g.quadraticCurveTo(W*.64,H*.9,W*.98,H);g.closePath();g.fill();
-    g.strokeStyle="rgba(232,234,246,.6)";g.lineWidth=H*.007;g.setLineDash([H*.035,H*.03]);g.beginPath();g.moveTo(W*.55,H);g.quadraticCurveTo(W*.565,H*.87,W*.567,H*.79);g.stroke();g.setLineDash([]);
-    g.strokeStyle="rgba(255,255,255,.13)";g.lineWidth=Math.max(1,H*.003);[1,2].forEach(k=>{g.beginPath();g.moveTo(W*k/3,0);g.lineTo(W*k/3,H);g.moveTo(0,H*k/3);g.lineTo(W,H*k/3);g.stroke()});
-    const fs=H*(front?.075:.066),cy=H*.068;g.textBaseline="middle";g.fillStyle="rgba(0,0,0,.38)";g.fillRect(0,0,W,H*.135);
-    g.fillStyle="#ff3b3b";g.beginPath();g.arc(W*.06,cy,fs*.32,0,7);g.fill();g.fillStyle="#fff";g.font=`600 ${fs}px Inter,Arial,sans-serif`;g.textAlign="left";g.fillText("00:12",W*.06+fs*.6,cy);
-    const bx=W*.94-fs*1.6;g.strokeStyle="#fff";g.lineWidth=fs*.09;crr(g,bx,cy-fs*.3,fs*1.4,fs*.6,fs*.12);g.stroke();g.fillStyle="#fff";g.fillRect(bx+fs*.12,cy-fs*.18,fs*1.0,fs*.36);g.fillRect(bx+fs*1.45,cy-fs*.13,fs*.1,fs*.26);
-    g.textAlign="right";g.fillText(front?"4K":"4K · 120",bx-fs*.5,cy);
-    if(!front){g.fillStyle="rgba(0,0,0,.38)";g.fillRect(0,H*.87,W,H*.13);g.textAlign="center";g.font=`500 ${fs*.78}px Inter,Arial,sans-serif`;["SLOW-MO","VIDEO","PHOTO","TIMELAPSE"].forEach((t,k)=>{g.fillStyle=k===1?"#fff":"rgba(255,255,255,.5)";g.fillText(t,W*(.2+k*.2),H*.935)})}
-    g.textAlign="left"}
-
   // onderdelen uit losse stukken: elk stuk heeft een 'exploded' verschuiving; setEx(j,f) zet stuk j op f (0 = op zijn plek, 1 = uit elkaar)
   const V3=(x,y,z)=>new T.Vector3(x,y,z),at=(o,v)=>{o.position.copy(v);return o};
   function partify(G,list){list.forEach(p=>{p.ex=p.ex||V3(0,0,0);p.o.userData.hp=p.o.position.clone();p.o.userData.hq=p.o.quaternion.clone()});
@@ -249,19 +234,13 @@ vec3 sdPert(vec3 sp,vec3 sn,vec2 dh,float fd){vec3 sx=dFdx(sp),sy=dFdy(sp),r1=cr
     // 0: middenframe
     const frame=plate(w+.2,h+.2,.05,r+.1,M.alu(),.015);frame.position.z=-.03;P[0].add(frame);
     P[0].add(plate(w+.14,h+.14,.1,r+.07,sand(.35,{color:0x0b0b0c,clearcoat:.7,clearcoatRoughness:.25}),.02));
-    // 3: paneel + COF-strip met driver + beeld
+    // 3: paneel (uit: diep zwart glas) + COF-strip met driver
     const panel=plate(w,h,.024,r,new T.MeshPhysicalMaterial({color:0x020203,metalness:0,roughness:.03,clearcoat:.5,clearcoatRoughness:0,reflectivity:.45,envMapIntensity:.6}),.01);panel.position.z=.064;P[3].add(panel);
     {const cof=RB(w*.3,.12,.012,.01,AMB(),2);cof.position.set(0,-h/2+.02,.05);P[3].add(cof);const dic=RB(w*.12,.04,.02,.005,ICM(),1);dic.position.set(0,-h/2+.01,.06);P[3].add(dic)}
-    const dw=w-.06,dh=h-.06,dsh=new T.ShapeGeometry(rrect(dw,dh,Math.max(.03,r-.05)),24),uvA=dsh.attributes.uv,psA=dsh.attributes.position;for(let k=0;k<uvA.count;k++)uvA.setXY(k,psA.getX(k)/dw+.5,psA.getY(k)/dh+.5);
-    const dT=tex(front?768:1280,Math.round((front?768:1280)*h/w),(g,W,Hh)=>liveView(g,W,Hh,front));
-    const disp=new T.Mesh(dsh,new T.MeshBasicMaterial({map:dT,transparent:true,opacity:0,depthWrite:false}));disp.position.z=.0778;disp.visible=false;P[3].add(disp);
-    // 4: dekglas met zwart masker (onder) en zachte glansbanden (boven)
+    // 4: dekglas met zwart masker; reflecties komen van echte lichten
     const cg=plate(w+.1,h+.1,.028,r+.05,new T.MeshPhysicalMaterial({color:0x0b0d12,metalness:0,roughness:0,clearcoat:1,clearcoatRoughness:0,transparent:true,opacity:.22,envMapIntensity:.8,depthWrite:false}),.01);cg.position.z=.096;cg.userData.cubes=true;P[4].add(cg);
     P[4].add(decal(w-.02,h-.02,(g,W,Hh)=>{g.clearRect(0,0,W,Hh);const b=W*(front?.055:.035);g.fillStyle="rgba(14,15,18,.95)";g.beginPath();g.rect(0,0,W,Hh);g.rect(b,b*(front?1:1.1),W-2*b,Hh-2*b*(front?1:1.1));g.fill("evenodd");
-      const gr=g.createLinearGradient(0,0,W*.6,Hh);gr.addColorStop(0,"rgba(40,48,62,.22)");gr.addColorStop(.5,"rgba(10,12,16,0)");g.fillStyle=gr;g.fillRect(b,b,W-2*b,Hh-2*b);
       g.fillStyle="rgba(60,62,70,.6)";g.beginPath();g.arc(W/2,b*.5,b*.16,0,7);g.fill()},.0815,{roughness:.1,clearcoat:1}));
-    P[4].add(decal(w-.02,h-.02,(g,W,Hh)=>{g.clearRect(0,0,W,Hh);const b=W*(front?.055:.035);g.save();g.beginPath();g.rect(b,b,W-2*b,Hh-2*b);g.clip();g.translate(W*.5,Hh*.5);g.rotate(-.85);
-      [[-.34,.11,.13],[-.12,.03,.1],[.02,.018,.07],[.26,.16,.06]].forEach(([o,wd,a])=>{const x0=o*W*1.4,ww=wd*W*1.4,gr=g.createLinearGradient(x0-ww,0,x0+ww,0);gr.addColorStop(0,"rgba(205,215,235,0)");gr.addColorStop(.5,`rgba(205,215,235,${a})`);gr.addColorStop(1,"rgba(205,215,235,0)");g.fillStyle=gr;g.fillRect(x0-ww,-W*2,2*ww,W*4)});g.restore()},.1115,{roughness:.1,clearcoat:1}));
     // 1: afschermplaat met lipjes, schroefjes, sticker (QR/barcode), reliëf, schuimpads en ventilatiesleuven
     const shM=brushed(.32);
     const shield=plate(w-.25,h-.25,.03,Math.max(.05,r-.1),shM,.008);shield.position.z=-.07;P[1].add(shield);
@@ -290,7 +269,7 @@ vec3 sdPert(vec3 sp,vec3 sn,vec2 dh,float fd){vec3 sx=dFdx(sp),sy=dFdy(sp),r1=cr
     const con=RB(fw*.8,.12,.2,.02,new T.MeshPhysicalMaterial({color:0x1a1a1c,roughness:.5}),2);con.position.set(0,-h/2-.35,-.4-Lf-.12);P[2].add(con);
     for(let k=0;k<4;k++){const c=RB(.1,.03,.06,.01,M.gold(),1);c.position.set(-fw*.42+k*fw*.28,-h/2-.38,-.4-Lf+.05);P[2].add(c)}
     for(let k=0;k<6;k++){const c=RB(.05,.025,.03,.006,new T.MeshPhysicalMaterial({color:0x8a6a48,roughness:.5}),1);c.position.set(-fw*.3+k*fw*.12,-h/2-.395,-.4-Lf*.75);P[2].add(c)}
-    G.userData={name:"screen",size:Math.max(w,h),on(v,b=1){disp.visible=v>.003;disp.material.opacity=Math.min(1,v);disp.material.color.setScalar(b)},wake(p){disp.scale.y=Math.max(.004,p)}};
+    G.userData={name:"screen",size:Math.max(w,h),on(){},wake(){}};
     partify(G,[{o:P[0]},{o:P[1],ex:V3(0,0,-.8)},{o:P[2],ex:V3(0,-.3,-1.45)},{o:P[3],ex:V3(0,0,.75)},{o:P[4],ex:V3(0,0,1.45)}]);
     return G}
 

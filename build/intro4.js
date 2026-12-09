@@ -49,6 +49,12 @@
     const fill=new T.DirectionalLight(0xffffff,.25);fill.position.set(3,-4,8);S.add(fill);
     // lichtveeg (zoals in een productreclame): glijdt over elk onderdeel tijdens zijn moment
     const swp=new T.DirectionalLight(0xf4f7ff,0);S.add(swp);
+    // echte strip-softbox (RectAreaLight): een lichtband die als reflectie over glas en metaal schuift
+    const hasRA=!!(T.RectAreaLightUniformsLib&&T.RectAreaLight);if(hasRA)T.RectAreaLightUniformsLib.init();
+    const strip=hasRA?new T.RectAreaLight(0xf3f6ff,0,1.5,10):null;if(strip)S.add(strip);
+    // studio-achtergrond: zachte lichtvlek achter het onderdeel (diepte + scheiding van het zwart)
+    const bgc=document.createElement("canvas");bgc.width=bgc.height=256;{const x=bgc.getContext("2d"),gr=x.createRadialGradient(128,128,0,128,128,128);gr.addColorStop(0,"rgba(255,255,255,1)");gr.addColorStop(.2,"rgba(255,255,255,.7)");gr.addColorStop(.5,"rgba(255,255,255,.22)");gr.addColorStop(.78,"rgba(255,255,255,.05)");gr.addColorStop(1,"rgba(255,255,255,0)");x.fillStyle=gr;x.fillRect(0,0,256,256)}
+    const bgl=new T.Mesh(new T.PlaneGeometry(1,1),new T.MeshBasicMaterial({map:new T.CanvasTexture(bgc),color:0x000000,transparent:true,blending:T.AdditiveBlending,depthWrite:false,fog:false}));bgl.position.z=-14;bgl.scale.set(19,15,1);bgl.renderOrder=-1;S.add(bgl);
     // stofdeeltjes voor diepte
     {const n=700,g=new T.BufferGeometry(),p=new Float32Array(n*3);for(let i=0;i<n;i++){p[i*3]=(Math.random()-.5)*50;p[i*3+1]=(Math.random()-.5)*28;p[i*3+2]=-20+Math.random()*30}g.setAttribute("position",new T.BufferAttribute(p,3));
       const sc=document.createElement("canvas");sc.width=sc.height=64;const x=sc.getContext("2d"),gr=x.createRadialGradient(32,32,0,32,32,32);gr.addColorStop(0,"rgba(255,235,215,.9)");gr.addColorStop(1,"rgba(255,235,215,0)");x.fillStyle=gr;x.fillRect(0,0,64,64);
@@ -64,6 +70,8 @@
       vec3 aces(vec3 x){return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}
       float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
       void main(){vec2 d=v-.5;float k=dot(d,d);vec2 o=d*.002*(.3+k*2.);vec3 c=vec3(texture2D(tDiffuse,v+o).r,texture2D(tDiffuse,v).g,texture2D(tDiffuse,v-o).b);
+        vec3 st=vec3(0.);for(int i=1;i<=12;i++){float f=float(i),w=exp(-f*.28);vec2 q=vec2(f*.011,0.);st+=(max(texture2D(tDiffuse,v+q).rgb-1.2,0.)+max(texture2D(tDiffuse,v-q).rgb-1.2,0.))*w;}
+        c+=dot(st,vec3(.33))*vec3(.28,.45,1.)*.07;
         c=aces(c*.85);c=pow(c,vec3(1./2.2));c*=1.-smoothstep(.12,.8,k)*.7;c+=(h(v*1800.+fract(uT*7.))-.5)*.02;gl_FragColor=vec4(c*uFade,1.);}`});
     comp.addPass(grade);
 
@@ -267,9 +275,8 @@
       if(i===0){const op=bell(m-.1,.35,.25,.45);if(live)ud.aperture(.35+.6*op)}   // lens: diafragma gaat even open en dicht
       if(i===1){const g=bell(m,.4,.3,.4);rx+=.3*g}                                  // sensor kantelt naar je toe
       if(i===2){const g=bell(m,.5,.45,.5);rx+=.9*g;ry+=.25*g}                       // batterij toont de gouden contacten
-      if(i===3||i===4){const dl=i===3?.15:.55,p=ss(dl,dl+.6,m);   // schermen ontwaken: een lichtlijn die opengaat, kort fel, dan het live-beeld
-        if(live){ud.wake(.004+.996*Math.pow(p,1.6));ud.on(Math.min(1,p*14),1+1.6*(1-p)*ss(dl,dl+.08,m)+.25*Math.exp(-Math.max(0,m-dl-.6)*4)*p)}
-        const g=eio((m-.9)/2.2);if(i===4){x+=(pt?.05:.07)*hw*g;y+=(pt?-.02:.03)*hh*g;z+=1.3*g;ry+=.22*g;rx-=.05*g}else{z-=.5*g;ry-=.12*g}}   // het kleine scherm schuift naar voren
+      // schermen: diep zwart glas; de strip-softbox glijdt erover terwijl het kleine scherm naar voren schuift
+      if(i===3||i===4){const g=eio((m-.4)/2.4);if(i===4){x+=(pt?.05:.07)*hw*g;y+=(pt?-.02:.03)*hh*g;z+=1.3*g;ry+=.22*g;rx-=.05*g}else{z-=.5*g;ry-=.12*g}}   // het kleine scherm schuift naar voren
       if(i===5){const g=bell(m,1.1,.8,1.0);rx+=.4*g;ry+=.18*eio(m/2.6);z+=.7*g;y+=.04*hh*g}      // microSD komt naar je toe en kantelt in de lichtveeg
       eu.set(rx,ry,rz);q1.setFromEuler(eu);vP.set(x,y,z);vS.setScalar(sc);it.MD.compose(vP,q1,vS);it.qd.copy(q1);it.IV.copy(it.MD).invert()}
     // schokgolf-ringen voor de inslagen in de finale
@@ -297,10 +304,10 @@
       pres.style.opacity=String(Math.max(0,pIn-pOut));pres.style.setProperty("--ls",(0.45*(1-pIn)+.02).toFixed(3)+"em");
       pres.style.filter=`blur(${((1-pIn)*10+pOut*8).toFixed(2)}px)`;pres.style.setProperty("--g",(130-ease((t-.9)/1.1)*160).toFixed(1)+"%");
       // camera: rustige drift; per onderdeel een trage dolly in en terug; finale: in voor de inslagen, daarna rustig achteruit (niet te dicht)
-      {let push=0;for(let k=0;k<5;k++){const x=(t-A[k])/(SL[k].E+.6);if(x>0&&x<1)push+=Math.sin(Math.PI*x)*.9}
+      {let push=0,orb=0;for(let k=0;k<5;k++){const x=(t-A[k])/(SL[k].E+.6);if(x>0&&x<1){push+=Math.sin(Math.PI*x)*.9;orb+=(k%2?-1:1)*.075*Math.sin(Math.PI*x)}}
         const fa=eio((t-FA)/(FD-FA)),fo=eio((t-FD+.4)/(END-FD+.4)),fy=eio((t-FR)/(FD+1.2-FR))*(portrait?.5:1);
         const swF=ss(F0-.9,F0+.9,t)*(1-eio((t-F0-.9)/(FR+.3-F0-.9)));   // camera zwaait mee met de draaikolk
-        const ang=Math.sin(t*.13)*.04+fa*.22-fo*.3-.5*swF,dist=CAMZ-push-fa*2.2+fo*5.4+1.2*swF;
+        const ang=Math.sin(t*.13)*.04+orb+fa*.22-fo*.3-.5*swF,dist=CAMZ-push-fa*2.2+fo*5.4+1.2*swF;
         C.position.set(Math.sin(ang)*dist,.6+Math.sin(t*.11)*.25+fa*.8-fo*.3+1.3*swF,Math.cos(ang)*dist);
         {const dL=t-(FA+5*SPC+SLM),kick=dL>0?Math.exp(-dL*3.2)*(1-Math.exp(-dL*28)):0,fv=28-3*kick;if(Math.abs(C.fov-fv)>1e-4){C.fov=fv;C.updateProjectionMatrix()}}C.lookAt(0,fa*.15-fy*.65,0);C.rotateZ(Math.sin(t*.2)*.01);
         let sk=0;for(let oi=0;oi<6;oi++){const d=t-(FA+oi*SPC+SLM);if(d>0)sk+=Math.exp(-d*9)*(oi===5?1.6:1)}if(sk>.002){C.position.x+=(Math.sin(t*97)+Math.sin(t*61))*.5*sk*.09;C.position.y+=(Math.sin(t*83)+Math.cos(t*47))*.5*sk*.07;C.rotateZ(Math.sin(t*71)*sk*.004)}}
@@ -364,6 +371,14 @@
         {const m=t-(FD-.4);if(m>0&&m<2.2){sw=Math.max(sw,bell(m,.4,1.2,.6)*1.2);sx=m/2.2}}
         for(let oi=0;oi<6;oi++){const d=t-(FA+oi*SPC+SLM);if(d>0&&d<.7){const f=Math.exp(-d*7)*(oi===5?1.2:.65);if(f>sw){sw=f;sx=.5}}}
         swp.intensity=sw*4.5;swp.position.set(-14+28*sx,6,7);
+        // strip-softbox: per onderdeel één trage veeg voor het onderdeel langs (in de finale over de camera)
+        {let si=0,sxx=0,cx=0,cy=0;const SI=[0,1,2,3,5];for(let k=0;k<5;k++){const m=t-A[k]-SL[k].A0,M=SL[k].AS+SL[k].M;if(m>-.2&&m<M+.4){const it=IT[SI[k]];si=bell(m+.2,.5,M-.4,.5);sxx=(m+.2)/(M+.6);cx=k===3?it.pivot.position.x*.5+IT[4].pivot.position.x*.5:it.pivot.position.x;cy=it.pivot.position.y}}
+          {const m=t-(FR+.6);if(m>-.2&&m<3.4){si=Math.max(si,bell(m+.2,.5,2.4,.6));sxx=(m+.2)/3.6;cx=camG.position.x;cy=camG.position.y}}
+          if(strip){strip.intensity=si*8;strip.position.set(cx-6.5+13*sxx,cy+2.4,7.5);strip.lookAt(cx,cy,0);strip.rotateZ(.25)}
+          // achtergrondgloed volgt het actieve onderdeel
+          let bi=0,bx=0,by=0;for(let k=0;k<5;k++){const u=t-A[k],E=SL[k].E;if(u>-.5&&u<E+.5){const it=IT[SI[k]];bi=Math.max(bi,ss(-.5,1.5,u)*(1-ss(SL[k].K0,E+.4,u)));bx=it.pivot.position.x;by=it.pivot.position.y}}
+          if(fin){bi=Math.max(bi,ss(F0,FR,t)*(1-ss(OUT0-.2,OUT0+1,t))*1.25);bx=camG.position.x;by=camG.position.y}
+          bgl.visible=bi>.003;bgl.material.color.setRGB(.03*bi,.032*bi,.038*bi);bgl.position.x=bx*1.65;bgl.position.y=by*1.4+.6}
         const g0=bell(t-A[0]-SL[0].M0+.05,.18,.05,.45),g1=bell(t-(FD+.55),.2,.05,.6)*1.2,g2=bell(t-(OUT0+1.05),.15,.05,.5)*.9,gA=Math.max(g0,g1,g2);
         glint.visible=gA>.01;if(glint.visible){if(t<F0){const L=IT[0];gp.set(0,0,L.zf).applyMatrix4(L.MD)}else gp.set(ANC.lens.p.x,ANC.lens.p.y,ANC.lens.p.z+.62).applyMatrix4(camG.matrixWorld);
           glint.position.copy(gp);glint.scale.set(4*gA,1*gA,1)}}

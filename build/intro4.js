@@ -42,7 +42,7 @@
     const CAMZ=27;S.fog=new T.Fog(0x000000,26,52);
     const key=new T.DirectionalLight(0xfff2e6,1.8);key.position.set(-5,9,7);S.add(key);
     const rim=new T.DirectionalLight(0xbfd6ff,6);rim.position.set(8,3,-7);S.add(rim);
-    const rim2=new T.DirectionalLight(0xffb27a,4.5);rim2.position.set(-9,1,-5);S.add(rim2);
+    const rim2=new T.DirectionalLight(0xffe6d0,2.4);rim2.position.set(-9,1,-5);S.add(rim2);
     const fill=new T.DirectionalLight(0xffffff,.25);fill.position.set(3,-4,8);S.add(fill);
     // stofdeeltjes voor diepte
     {const n=700,g=new T.BufferGeometry(),p=new Float32Array(n*3);for(let i=0;i<n;i++){p[i*3]=(Math.random()-.5)*50;p[i*3+1]=(Math.random()-.5)*28;p[i*3+2]=-20+Math.random()*30}g.setAttribute("position",new T.BufferAttribute(p,3));

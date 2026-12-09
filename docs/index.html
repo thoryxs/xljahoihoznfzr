@@ -345,8 +345,29 @@ window.A6P2=function(T,R){
   // fijne korrel/ruwheid zodat plastic niet 'videogame-glad' is
   const noise=tex(512,512,(g,w,h)=>{const d=g.createImageData(w,h);for(let i=0;i<d.data.length;i+=4){const v=200+Math.random()*55;d.data[i]=d.data[i+1]=d.data[i+2]=v;d.data[i+3]=255}g.putImageData(d,0,0)},false);noise.wrapS=noise.wrapT=T.RepeatWrapping;noise.repeat.set(6,6);
   const bumpN=tex(512,512,(g,w,h)=>{const d=g.createImageData(w,h);for(let i=0;i<d.data.length;i+=4){const v=128+(Math.random()-.5)*60;d.data[i]=d.data[i+1]=d.data[i+2]=v;d.data[i+3]=255}g.putImageData(d,0,0)},false);bumpN.wrapS=bumpN.wrapT=T.RepeatWrapping;bumpN.repeat.set(14,14);
+  // ---- procedurele oppervlakken: geen enkel egaal vlak ----
+  const TX={};
+  function mkT(N,f,srgb){const c=document.createElement("canvas");c.width=c.height=N;const g=c.getContext("2d"),im=g.createImageData(N,N);f(im.data);g.putImageData(im,0,0);const t=new T.CanvasTexture(c);if(srgb)t.encoding=T.sRGBEncoding;t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=ANI;return t}
+  function maps(kind){if(TX[kind])return TX[kind];const N=1024;let Rs=kind==="sand"?12345:777;const rr=()=>{Rs=(Rs*16807)%2147483647;return (Rs-1)/2147483646};
+    const c=document.createElement("canvas");c.width=c.height=N;const g=c.getContext("2d");g.fillStyle="#808080";g.fillRect(0,0,N,N);
+    if(kind==="sand"){ // gezandstraald zwart: zachte wolkjes + fijne korrels
+      for(let i=0;i<300;i++){const x=rr()*N,y=rr()*N,r=20+rr()*110,v=rr()>.5?255:0,gr=g.createRadialGradient(x,y,0,x,y,r);gr.addColorStop(0,`rgba(${v},${v},${v},.06)`);gr.addColorStop(1,`rgba(${v},${v},${v},0)`);g.fillStyle=gr;g.fillRect(x-r,y-r,2*r,2*r)}
+      for(let i=0;i<N*N/4;i++){const v=Math.floor(rr()*255),z=1+rr()*2.4;g.fillStyle=`rgba(${v},${v},${v},.5)`;g.fillRect(rr()*N,rr()*N,z,z)}}
+    else{ // geborsteld: lange fijne strepen
+      for(let i=0;i<14000;i++){const v=Math.floor(rr()*255);g.fillStyle=`rgba(${v},${v},${v},${.06+rr()*.16})`;g.fillRect(rr()*N*1.2-N*.2,rr()*N,N*(.15+rr()*.9),rr()>.85?2:1)}}
+    const c2=document.createElement("canvas");c2.width=c2.height=N;const g2=c2.getContext("2d");g2.filter="blur(.7px)";g2.drawImage(c,0,0);
+    const d=g2.getImageData(0,0,N,N).data,h=new Float32Array(N*N);for(let i=0;i<N*N;i++)h[i]=d[i*4]/255;
+    const S=kind==="sand"?5:3,H=(x,y)=>h[((y+N)%N)*N+((x+N)%N)];
+    const nrm=mkT(N,o=>{for(let y=0;y<N;y++)for(let x=0;x<N;x++){const dx=(H(x+1,y)-H(x-1,y))*S,dy=(H(x,y+1)-H(x,y-1))*S,l=Math.hypot(dx,dy,1),i=(y*N+x)*4;o[i]=(-dx/l*.5+.5)*255;o[i+1]=(dy/l*.5+.5)*255;o[i+2]=(1/l*.5+.5)*255;o[i+3]=255}},false);
+    const rou=mkT(N,o=>{for(let i=0;i<N*N;i++){const v=kind==="sand"?150+(h[i]-.5)*150:115+(h[i]-.5)*170;o[i*4]=o[i*4+1]=o[i*4+2]=Math.max(0,Math.min(255,v));o[i*4+3]=255}},false);
+    const col=mkT(N,o=>{for(let i=0;i<N*N;i++){let v=kind==="sand"?200+(h[i]-.5)*110:212+(h[i]-.5)*80;if(kind==="sand"&&((i*2654435761)>>>0)%997===0)v=255;o[i*4]=o[i*4+1]=v;o[i*4+2]=Math.min(255,v+3);o[i*4+3]=255}},false);
+    return TX[kind]={nrm,rou,col}}
+  function rep(kind,r){const k=kind+r;if(TX[k])return TX[k];const b=maps(kind),f=t=>{const c=t.clone();c.needsUpdate=true;c.repeat.set(r,r);return c};return TX[k]={nrm:f(b.nrm),rou:f(b.rou),col:f(b.col)}}
+  // gezandstraald zwart (DJI-behuizing). r = herhaling (RoundedBox-vlakken: 1, platen in eenheden: ~.15)
+  function sand(r=1,o={}){const m=rep("sand",r);return new T.MeshPhysicalMaterial(Object.assign({color:0x0b0b0d,map:m.col,metalness:0,roughness:1,roughnessMap:m.rou,normalMap:m.nrm,normalScale:new T.Vector2(.5,.5),clearcoat:.12,clearcoatRoughness:.55},o))}
+  function brushed(r=1,o={}){const m=rep("brush",r);return new T.MeshPhysicalMaterial(Object.assign({color:0x8d9097,map:m.col,metalness:1,roughness:1,roughnessMap:m.rou,normalMap:m.nrm,normalScale:new T.Vector2(.3,.3)},o))}
   const M={
-    shell:()=>new T.MeshPhysicalMaterial({color:0x0b0b0c,metalness:.0,roughness:.58,roughnessMap:noise,bumpMap:bumpN,bumpScale:.006,clearcoat:.25,clearcoatRoughness:.5,sheen:new T.Color(0x202226)}),
+    shell:(r)=>sand(r||1),
     satin:()=>new T.MeshPhysicalMaterial({color:0x1a1b1e,metalness:.05,roughness:.38,clearcoat:.6,clearcoatRoughness:.22}),
     rubber:()=>new T.MeshStandardMaterial({color:0x0d0d0e,roughness:.9,metalness:0}),
     alu:()=>new T.MeshPhysicalMaterial({color:0x26272a,metalness:.9,roughness:.3,clearcoat:.3}),
@@ -364,11 +385,11 @@ window.A6P2=function(T,R){
 
   // ---------- BATTERIJ: Osmo Action Extreme Battery Plus, 44.2 × 34.4 × 12.1 mm ----------
   function battery(){const G=new T.Group(),L=4.42,W=3.44,D=1.21;
-    const body=RB(L,W,D,.16,new T.MeshPhysicalMaterial({color:0x0d0d0f,roughness:.46,roughnessMap:noise,bumpMap:bumpN,bumpScale:.004,clearcoat:.45,clearcoatRoughness:.3}),6);G.add(body);
+    const body=RB(L,W,D,.16,brushed(1,{color:0x17181b,metalness:.35,normalScale:new T.Vector2(.45,.45),clearcoat:.35,clearcoatRoughness:.3}),6);G.add(body);
     // ingezakte naad rond het midden
     G.add(RB(L+.004,W+.004,.03,.15,new T.MeshStandardMaterial({color:0x050506,roughness:.9}),4));
     // ontgrendelknoppen met ribbels aan beide korte zijden (buitenkant)
-    [-1,1].forEach(s=>{const grip=new T.Group();grip.add(RB(.14,1.6,.86,.06,M.shell(),4));
+    [-1,1].forEach(s=>{const grip=new T.Group();grip.add(RB(.14,1.6,.86,.06,sand(.3),4));
       for(let i=0;i<11;i++){const r=RB(.05,.06,.74,.02,M.rubber(),2);r.position.set(s*.08,-.66+i*.132,0);grip.add(r)}
       grip.position.set(s*(L/2+.02),0,0);G.add(grip)});
     // contacten aan de insteekkant (boven)
@@ -426,17 +447,28 @@ window.A6P2=function(T,R){
   function screen(w,h,r,front){const G=new T.Group();
     // opbouw zoals een echte displaymodule: afgeronde dekglas-plaat, zwarte rand, zilveren middenframe, metalen afschermplaat achteraan, flexkabel met driver-IC en connector
     const frame=plate(w+.2,h+.2,.05,r+.1,M.alu(),.015);frame.position.z=-.03;G.add(frame);
-    G.add(plate(w+.14,h+.14,.1,r+.07,new T.MeshPhysicalMaterial({color:0x060607,roughness:.3,clearcoat:.8}),.02));
+    G.add(plate(w+.14,h+.14,.1,r+.07,sand(.35,{color:0x0b0b0c,clearcoat:.7,clearcoatRoughness:.25}),.02));
     const panel=plate(w,h,.024,r,new T.MeshPhysicalMaterial({color:0x020203,metalness:0,roughness:.03,clearcoat:1,clearcoatRoughness:0,reflectivity:1,envMapIntensity:.9}),.01);panel.position.z=.064;G.add(panel);
     // zwarte maskerrand onder het glas + heel zachte glans op het actieve vlak (geen tekening)
     G.add(decal(w-.02,h-.02,(g,W,Hh)=>{g.clearRect(0,0,W,Hh);const b=W*(front?.055:.035);g.fillStyle="rgba(14,15,18,.95)";g.beginPath();g.rect(0,0,W,Hh);g.rect(b,b*(front?1:1.1),W-2*b,Hh-2*b*(front?1:1.1));g.fill("evenodd");
       const gr=g.createLinearGradient(0,0,W*.6,Hh);gr.addColorStop(0,"rgba(40,48,62,.22)");gr.addColorStop(.5,"rgba(10,12,16,0)");g.fillStyle=gr;g.fillRect(b,b,W-2*b,Hh-2*b);
-      g.fillStyle="rgba(60,62,70,.6)";g.beginPath();g.arc(W/2,b*.5,b*.16,0,7);g.fill()},.081,{roughness:.1,clearcoat:1}));
+      g.fillStyle="rgba(60,62,70,.6)";g.beginPath();g.arc(W/2,b*.5,b*.16,0,7);g.fill();
+      // zachte diagonale glansbanden (studio-reflectie) op het glas
+      g.save();g.beginPath();g.rect(b,b,W-2*b,Hh-2*b);g.clip();g.translate(W*.5,Hh*.5);g.rotate(-.85);
+      [[-.34,.11,.13],[-.12,.03,.1],[.02,.018,.07],[.26,.16,.06]].forEach(([o,wd,a])=>{const x0=o*W*1.4,ww=wd*W*1.4,gr=g.createLinearGradient(x0-ww,0,x0+ww,0);gr.addColorStop(0,"rgba(205,215,235,0)");gr.addColorStop(.5,`rgba(205,215,235,${a})`);gr.addColorStop(1,"rgba(205,215,235,0)");g.fillStyle=gr;g.fillRect(x0-ww,-W*2,2*ww,W*4)});g.restore()},.081,{roughness:.1,clearcoat:1}));
     // achterkant: geborstelde metalen afschermplaat met uitsparingen en schroeflipjes
-    const shM=new T.MeshPhysicalMaterial({color:0xb9bcc2,metalness:1,roughness:.32,roughnessMap:null});
+    const shM=brushed(.32);
     const shield=plate(w-.25,h-.25,.03,Math.max(.05,r-.1),shM,.008);shield.position.z=-.07;G.add(shield);
     [[-1,1],[1,1],[-1,-1],[1,-1]].forEach(([sx,sy])=>{const tab=RB(.3,.18,.03,.05,shM,2);tab.position.set(sx*(w/2-.05),sy*(h/2-.45),-.075);G.add(tab);
       const sc=new T.Mesh(new T.CylinderGeometry(.06,.06,.03,20),M.chrome());sc.rotation.x=Math.PI/2;sc.position.set(sx*(w/2+.03),sy*(h/2-.45),-.085);G.add(sc)});
+    // sticker met print, QR-code en barcode op de achterkant
+    {const sw=(w-.25)*.42,shh=Math.min((h-.25)*.42,sw*.62);const st=decal(sw,shh,(g,W,Hh)=>{g.fillStyle="#16171a";g.fillRect(0,0,W,Hh);g.fillStyle="#d8d9dc";g.font=`600 ${Hh*.11}px Inter,Arial,sans-serif`;g.fillText(front?"FRONT DISPLAY 1.46\"":"REAR DISPLAY 2.5\"",W*.06,Hh*.2);
+      g.fillStyle="#8c8e93";g.font=`500 ${Hh*.075}px Inter,Arial,sans-serif`;g.fillText(front?"OA6-FD146  REV.C":"OA6-RD250  REV.C",W*.06,Hh*.33);g.fillText("800 nits  ·  AMOLED  ·  TOUCH",W*.06,Hh*.44);
+      let q=91;const qr=()=>{q=(q*16807)%2147483647;return q/2147483647};const qs=Hh*.42,qx=W-qs-W*.06,qy=Hh*.1,cs=qs/21;g.fillStyle="#e8e9eb";g.fillRect(qx-cs,qy-cs,qs+2*cs,qs+2*cs);g.fillStyle="#16171a";
+      for(let i=0;i<21;i++)for(let j=0;j<21;j++){const f=(i<7&&j<7)||(i<7&&j>13)||(i>13&&j<7);const on=f?((i%14===0||i%14===6||j%14===0||j%14===6||(i%14>1&&i%14<5&&j%14>1&&j%14<5))&&!(i>6&&i<14)&&!(j>6&&j<14)):qr()>.5;if(on)g.fillRect(qx+j*cs,qy+i*cs,cs+.5,cs+.5)}
+      g.fillStyle="#d8d9dc";let x=W*.06;while(x<W*.6){const bw=(1+Math.floor(qr()*3))*W*.004;g.fillRect(x,Hh*.62,bw,Hh*.2);x+=bw+(1+Math.floor(qr()*3))*W*.004}
+      g.fillStyle="#6e7075";g.font=`500 ${Hh*.07}px Inter,Arial,sans-serif`;g.fillText("6 941565 9"+(front?"14620":"25031"),W*.06,Hh*.93)},0,{roughness:.6});
+      st.rotation.y=Math.PI;st.position.set((w-.25)*.18,-(h-.25)*.12,-.0875);G.add(st)}
     const emb=RB((w-.25)*.55,(h-.25)*.4,.02,.05,new T.MeshPhysicalMaterial({color:0x9ea1a7,metalness:1,roughness:.45}),2);emb.position.set(-(w-.25)*.12,.1,-.09);G.add(emb);
     // flexkabel (amber polyimide) die onderaan uitsteekt en naar achter plooit
     const fw=Math.min(w*.34,1.3),fpc=new T.MeshPhysicalMaterial({color:0xc06a12,metalness:.15,roughness:.35,clearcoat:.7,clearcoatRoughness:.15,transparent:true,opacity:.95,side:T.DoubleSide});
@@ -501,7 +533,7 @@ window.A6P2=function(T,R){
     [[.95,"⏻"],[.45,"QS"]].forEach(([y,s],i)=>{const b=plate(.92,.62,.12,.18,M.satin(),.03);b.position.set(.55,y+.27-i*.08,.04);side.add(b);
       const ic=decal(.5,.4,(g,w,h)=>{g.clearRect(0,0,w,h);g.fillStyle="#55575c";g.textAlign="center";g.textBaseline="middle";g.font=`700 ${h*.62}px Arial,sans-serif`;g.fillText(s,w/2,h/2)},0,{});ic.position.set(.55,y+.27-i*.08,.11);side.add(ic)});
     const door=plate(2.25,1.85,.03,.2,dark,.008);door.position.set(-.2,-.95,0);side.add(door);
-    const dr=plate(2.18,1.78,.05,.18,sh,.012);dr.position.set(-.2,-.95,.02);side.add(dr);
+    const dr=plate(2.18,1.78,.05,.18,sand(.3),.012);dr.position.set(-.2,-.95,.02);side.add(dr);
     const sl=new T.Group();sl.add(plate(.36,.62,.1,.1,M.satin(),.02));for(let i=0;i<5;i++){const r=RB(.28,.035,.04,.015,dark,2);r.position.set(0,-.2+i*.1,.06);sl.add(r)}sl.position.set(.62,-.62,.06);side.add(sl);
     // bovenkant: opnameknop met rode rand + microfoongaatjes
     const btn=new T.Group();btn.add(lathe([[0,0],[.46,0],[.48,.03],[.48,.1],[0,.1]],M.red()));btn.add(lathe([[0,.08],[.4,.08],[.4,.18],[.37,.21],[0,.22]],M.satin()));btn.rotation.x=-Math.PI/2;btn.position.set(-1.7,H/2-.01,-.2);G.add(btn);
@@ -520,7 +552,7 @@ window.A6P2=function(T,R){
   // ---------- microSD ----------
   function sd(){const G=new T.Group(),s=new T.Shape(),W=1.1,H=1.5;
     s.moveTo(-W/2,-H/2);s.lineTo(W/2,-H/2);s.lineTo(W/2,H/2-.04);s.lineTo(W/2-.04,H/2);s.lineTo(-W/2+.32,H/2);s.lineTo(-W/2+.28,H/2-.07);s.lineTo(-W/2+.05,H/2-.07);s.lineTo(-W/2,H/2-.12);s.lineTo(-W/2,.24);s.lineTo(-W/2+.05,.19);s.lineTo(-W/2+.05,.03);s.lineTo(-W/2,-.02);s.lineTo(-W/2,-H/2);
-    const g=new T.ExtrudeGeometry(s,{depth:.06,bevelEnabled:true,bevelSize:.008,bevelThickness:.008,bevelSegments:2});g.translate(0,0,-.03);G.add(new T.Mesh(g,M.satin()));
+    const g=new T.ExtrudeGeometry(s,{depth:.06,bevelEnabled:true,bevelSize:.008,bevelThickness:.008,bevelSegments:2});g.translate(0,0,-.03);G.add(new T.Mesh(g,sand(.9,{color:0x141518,clearcoat:.5,clearcoatRoughness:.3})));
     G.add(decal(W-.1,H-.24,(g,w,h)=>{g.fillStyle="#1b1c1f";g.fillRect(0,0,w,h);g.fillStyle="#c40d1e";g.fillRect(0,h*.62,w,h*.38);g.fillStyle="#fff";g.font=`800 ${w*.15}px Inter,Arial,sans-serif`;g.fillText("128 GB",w*.07,h*.85);g.font=`700 ${w*.08}px Inter,Arial,sans-serif`;g.fillStyle="#e6e6e8";g.fillText("microSDXC",w*.07,h*.5);g.font=`600 ${w*.055}px Inter,Arial,sans-serif`;g.fillStyle="#9aa0a8";g.fillText("U3  V30  A2",w*.07,h*.57)},.04,{roughness:.35,transparent:false}).translateY(-.08));
     for(let i=0;i<8;i++){const c=RB(.08,.24,.01,.004,M.gold(),1);c.position.set(-W/2+.13+i*.12,H/2-.22,-.04);G.add(c)}
     G.userData={name:"sd",size:1.5};return G}
@@ -572,7 +604,7 @@ window.A6P2=function(T,R){
     const CAMZ=27;S.fog=new T.Fog(0x000000,26,52);
     const key=new T.DirectionalLight(0xfff2e6,1.8);key.position.set(-5,9,7);S.add(key);
     const rim=new T.DirectionalLight(0xbfd6ff,6);rim.position.set(8,3,-7);S.add(rim);
-    const rim2=new T.DirectionalLight(0xffb27a,4.5);rim2.position.set(-9,1,-5);S.add(rim2);
+    const rim2=new T.DirectionalLight(0xffe6d0,2.4);rim2.position.set(-9,1,-5);S.add(rim2);
     const fill=new T.DirectionalLight(0xffffff,.25);fill.position.set(3,-4,8);S.add(fill);
     // stofdeeltjes voor diepte
     {const n=700,g=new T.BufferGeometry(),p=new Float32Array(n*3);for(let i=0;i<n;i++){p[i*3]=(Math.random()-.5)*50;p[i*3+1]=(Math.random()-.5)*28;p[i*3+2]=-20+Math.random()*30}g.setAttribute("position",new T.BufferAttribute(p,3));

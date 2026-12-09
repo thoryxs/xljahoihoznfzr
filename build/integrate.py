@@ -39,19 +39,18 @@ js=r'''(function turn(){
 })();
 '''
 s=s[:i]+js+s[k:]
-s=s.replace('<script>const ANC=','<script>const FR=%s;\nconst ANC='%json.dumps(fr),1)
+s=s.replace('<script>const ANC=','<script>const FR=%s;\nconst A6GLB="%s";\nconst ANC='%(json.dumps(fr),base64.b64encode(open('blender/action6.glb','rb').read()).decode()),1)
 
 G=base64.b64encode(open('blender/action6.glb','rb').read()).decode()
-intro=open('build/intro_v.js').read()
+intro=open('build/parts.js').read()+'\n'+open('build/intro_rt.js').read()+'\n'+open('build/cammode.js').read()
 import os
 VSRC=os.environ.get('VSRC','intro.mp4')
 rep('</head>','<script>try{if(localStorage.getItem("a6-intro")!=="1"&&!matchMedia("(prefers-reduced-motion:reduce)").matches)document.documentElement.classList.add("intro-on")}catch(e){document.documentElement.classList.add("intro-on")}</script>\n</head>')
-rep('<body>','<body>\n<div id="intro" aria-hidden="true"><video id="introvid" muted playsinline preload="auto" src="'+VSRC+'"></video><div id="intropres"><b>DJI</b><span>presents</span></div><div id="introcap" class="cap"></div><span class="skip">Klik om over te slaan</span></div>')
+rep('<body>','<body>\n<div id="intro" aria-hidden="true"><canvas id="introcv"></canvas><div id="intropres"><b>DJI</b><span>presents</span></div><div id="introcap" class="cap"></div><span class="skip">Klik om over te slaan</span></div>')
 icss=""" #intro{display:none}
 html.intro-on{overflow:hidden}
 html.intro-on #intro{display:block;position:fixed;inset:0;z-index:200;background:rgba(0,0,0,var(--bg,1));cursor:pointer}
-#introvid{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#000}
-@media(max-aspect-ratio:1/1){#introvid{object-fit:contain;object-position:50% 34%}}
+#introcv{position:absolute;inset:0;width:100%;height:100%;display:block;background:#000}
 #intropres b{background:linear-gradient(105deg,#d9d9dc 0%,#d9d9dc 40%,#fff 47%,#fff 50%,#d9d9dc 57%,#d9d9dc 100%);background-size:300% 100%;background-position:var(--g,130%) 0;-webkit-background-clip:text;background-clip:text;color:transparent}
 #intro::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(120% 90% at 50% 50%,transparent 55%,rgba(0,0,0,.65));opacity:var(--bg,1)}
 #intro .skip{position:absolute;left:50%;bottom:28px;transform:translateX(-50%);font-size:13px;color:#ffffff66;letter-spacing:.02em;opacity:0;transition:opacity .6s}
@@ -65,6 +64,12 @@ html.intro-on #intro{display:block;position:fixed;inset:0;z-index:200;background
 #introcap{position:absolute;top:50%;transform:translateY(-50%);max-width:min(36vw,560px);pointer-events:none;display:flex;flex-direction:column;gap:12px}
 #introcap.left{left:7vw;text-align:left}
 #introcap.right{right:7vw;text-align:right;align-items:flex-end}
+#introcap.mid{left:50%;transform:translate(-50%,-50%);text-align:center;align-items:center;max-width:min(30vw,420px)}
+#introcap.mid .h{font-size:clamp(34px,3.6vw,64px)}
+#introcap .h u{display:inline-block;width:.08em;height:.85em;margin-left:.06em;background:#ffb070;vertical-align:-.05em;animation:car .5s steps(1) infinite}
+#introcap .h em,#introcap .p em{font-style:normal}
+#introcap:not(.typing) .h u{opacity:0;animation:none}
+@keyframes car{50%{opacity:0}}
 #introcap.fin{left:50%;top:auto;bottom:11vh;transform:translateX(-50%);text-align:center;align-items:center;max-width:90vw}
 #introcap span{display:block;opacity:0;transform:translateY(18px);transition:opacity .7s cubic-bezier(.2,.8,.2,1),transform .9s cubic-bezier(.2,.8,.2,1)}
 #introcap.on span{opacity:1;transform:none}
@@ -74,7 +79,7 @@ html.intro-on #intro{display:block;position:fixed;inset:0;z-index:200;background
 #introcap.fin .h{font-size:clamp(46px,6.4vw,110px)}
 #introcap .p{font-size:clamp(15px,1.25vw,19px);color:#b9b9be;line-height:1.5;max-width:32ch}
 #introcap.fin .p{max-width:none}
-@media(max-width:720px){#introcap.left,#introcap.right{left:7vw;right:7vw;top:auto;bottom:13vh;transform:none;text-align:center;align-items:center;max-width:none}}
+@media(max-width:720px){#introcap.left,#introcap.right,#introcap.mid{left:7vw;right:7vw;top:auto;bottom:13vh;transform:none;text-align:center;align-items:center;max-width:none}}
 """
 rep("@media(max-width:1000px)",icss+"@media(max-width:1000px)")
 s=s.replace('(function loop(){requestAnimationFrame(loop);if(dr)return;','(function loop(){requestAnimationFrame(loop);if(dr||document.documentElement.classList.contains("intro-on"))return;',1)

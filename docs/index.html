@@ -559,7 +559,7 @@ window.A6P2=function(T,R){
       vec3 aces(vec3 x){return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}
       float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
       void main(){vec2 d=v-.5;float k=dot(d,d);vec2 o=d*.0025*(.3+k*2.);vec3 c=vec3(texture2D(tDiffuse,v+o).r,texture2D(tDiffuse,v).g,texture2D(tDiffuse,v-o).b);
-        vec2 q=v-uFP;q.x*=uAsp;float st=exp(-abs(q.y)*90.)*exp(-abs(q.x)*1.6)+exp(-abs(q.y)*14.)*exp(-abs(q.x)*4.)*.35;float gl=exp(-dot(q,q)*9.);c+=uFlash*(vec3(1.,.78,.55)*st*1.8+vec3(1.,.9,.8)*gl*.18+.015);c=aces(c*.8);c=pow(c,vec3(1./2.2));c*=1.-smoothstep(.1,.75,k)*.75;c+=(h(v*1800.+fract(uT*7.))-.5)*.022;gl_FragColor=vec4(c*uFade,1.);}`});
+        vec2 q=v-uFP;q.x*=uAsp;float st=exp(-abs(q.y)*90.)*exp(-abs(q.x)*1.6)+exp(-abs(q.y)*14.)*exp(-abs(q.x)*4.)*.35;float gl=exp(-dot(q,q)*9.);c+=uFlash*(vec3(1.,.78,.55)*st*1.+vec3(1.,.9,.8)*gl*.07+.004);c=aces(c*.8);c=pow(c,vec3(1./2.2));c*=1.-smoothstep(.1,.75,k)*.75;c+=(h(v*1800.+fract(uT*7.))-.5)*.022;gl_FragColor=vec4(c*uFade,1.);}`});
     comp.addPass(grade);
 
     const P=A6P2(T,R);
@@ -699,7 +699,7 @@ window.A6P2=function(T,R){
         const [bp,bs]=buildPos(i);const toRing=eio((u-2.8)/1.6);
         // positie: bouwen -> ring -> inklikken in de camera
         const rp=ringPos(k,i,t);const N=new T.Vector3(bp.x*.25+(k%2?-.8:.8),-.15,CAMZ-2.6);const a2=1-toRing;const p=bp.clone().multiplyScalar(a2*a2).addScaledVector(N,2*a2*toRing).addScaledVector(rp,toRing*toRing);
-        it.bz=[bp,N,rp,toRing];if(toRing>0&&toRing<1){const fl=Math.pow(Math.sin(toRing*Math.PI),10);if(fl>flash){flash=fl;fpos.copy(p)}}
+        it.bz=[bp,N,rp,toRing];if(toRing>0&&toRing<1){const fl=Math.pow(Math.sin(toRing*Math.PI),16)*.8;if(fl>flash){flash=fl;fpos.copy(p)}}
         const sR=portrait?.34:.42,sc=bs+(sR-bs)*toRing;
         const spin=(k%2?-1:1)*(t-A[k])*.45;
         const qB=new T.Quaternion().setFromEuler(new T.Euler(.18+(i===1||i===2?.25:0),-.45+spin*(toRing>0?1:.35)+(i===3?.35:i===4?-.35:0),0));

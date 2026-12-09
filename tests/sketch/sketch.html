@@ -16,7 +16,7 @@ const S=new T.Scene(),C=new T.PerspectiveCamera(26,innerWidth/innerHeight,.1,200
 const pm=new T.PMREMGenerator(R);S.environment=pm.fromScene(new T.RoomEnvironment(),.04).texture;
 // achtergrond: donkere studio met zachte lichtval
 const bg=new T.Mesh(new T.SphereGeometry(60,64,32),new T.ShaderMaterial({side:T.BackSide,depthWrite:false,uniforms:{},vertexShader:"varying vec3 p;void main(){p=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",fragmentShader:"varying vec3 p;void main(){float t=smoothstep(-.3,.6,p.y);vec3 c=mix(vec3(.010,.011,.013),vec3(.05,.052,.06),t);c+=vec3(.06,.045,.035)*pow(max(0.,dot(p,normalize(vec3(-.6,.3,.7)))),6.);gl_FragColor=vec4(c,1.);}"}));S.add(bg);
-const key=new T.SpotLight(0xfff1e2,1500,0,.5,.8,2);key.position.set(-9,14,12);key.castShadow=true;key.shadow.mapSize.set(2048,2048);key.shadow.radius=6;key.shadow.bias=-.0004;S.add(key);
+const key=new T.SpotLight(0xfff1e2,1500,0,.5,.8,2);key.position.set(-9,14,12);key.castShadow=true;key.shadow.mapSize.set(2048,2048);key.shadow.radius=6;key.shadow.bias=-.0015;key.shadow.normalBias=.03;S.add(key);
 const rim=new T.DirectionalLight(0xbcd0ff,2.6);rim.position.set(8,4,-9);S.add(rim);
 const rim2=new T.DirectionalLight(0xffc8a0,1.2);rim2.position.set(-9,1,-6);S.add(rim2);
 const floor=new T.Mesh(new T.PlaneGeometry(80,80),new T.ShadowMaterial({opacity:.55}));floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;S.add(floor);
@@ -25,7 +25,9 @@ function add(o,y){o.traverse(m=>{if(m.isMesh){m.castShadow=true;m.receiveShadow=
 if(V==="battery"){obj=add(P.battery(),0);obj.rotation.set(-.15,.55,0);obj.position.y=0;const b=new T.Box3().setFromObject(obj);obj.position.y-=b.min.y;C.position.set(5,5,13);C.lookAt(0,1.7,0)}
 if(V==="lens"){obj=P.lens();obj.userData.aperture(.3);add(obj);obj.rotation.y=-.5;const b=new T.Box3().setFromObject(obj);obj.position.y-=b.min.y-.0;C.position.set(4,4,13);C.lookAt(0,1.7,0)}
 if(V==="lensopen"){obj=P.lens();obj.userData.open(1);obj.userData.aperture(.55);obj.rotation.y=-1.05;add(obj);const b=new T.Box3().setFromObject(obj);obj.position.y-=b.min.y-.6;C.position.set(1,4.5,19);C.lookAt(0,2.2,0)}
-if(V==="camfront"||V==="camback"){obj=P.camera();add(obj);obj.rotation.y=V==="camfront"?-.55:Math.PI+.5;const b=new T.Box3().setFromObject(obj);obj.position.y-=b.min.y;C.position.set(6,6.5,21);C.lookAt(0,2.6,0)}
+if(V==="sensor"){obj=P.sensor();obj.rotation.x=-1.0;add(obj);const b=new T.Box3().setFromObject(obj);obj.position.y-=b.min.y;C.position.set(2,6,9);C.lookAt(0,.6,0)}
+if(V==="sd"){obj=P.sd();obj.rotation.set(-.4,.5,0);add(obj);C.position.set(1,2.5,6);C.lookAt(0,.8,0)}
+if(V==="camfront"||V==="camback"){obj=P.camera();add(obj);obj.rotation.set(V==="camfront"?.1:0,V==="camfront"?-.42:Math.PI+.5,0);const b=new T.Box3().setFromObject(obj);obj.position.y-=b.min.y;C.position.set(6,6.5,21);C.lookAt(0,2.6,0)}
 const comp=new T.EffectComposer(R);comp.addPass(new T.RenderPass(S,C));const bl=new T.UnrealBloomPass(new T.Vector2(innerWidth,innerHeight),.18,.5,.92);comp.addPass(bl);
 comp.addPass(new T.ShaderPass({uniforms:{tDiffuse:{value:null}},vertexShader:"varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",fragmentShader:"uniform sampler2D tDiffuse;varying vec2 v;float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}void main(){vec3 c=texture2D(tDiffuse,v).rgb;vec2 d=v-.5;c*=1.-dot(d,d)*.9;c+=(h(v*2000.)-.5)*.018;gl_FragColor=vec4(c,1.);}"}));
 comp.render();window.__done=true;

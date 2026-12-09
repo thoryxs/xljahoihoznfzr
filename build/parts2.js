@@ -4,16 +4,16 @@ window.A6P2=function(T,R){
   function tex(w,h,draw,srgb=true){const c=document.createElement("canvas");c.width=w;c.height=h;const g=c.getContext("2d");draw(g,w,h);const t=new T.CanvasTexture(c);if(srgb)t.encoding=T.sRGBEncoding;t.anisotropy=ANI;return t}
   // fijne korrel/ruwheid zodat plastic niet 'videogame-glad' is
   const noise=tex(512,512,(g,w,h)=>{const d=g.createImageData(w,h);for(let i=0;i<d.data.length;i+=4){const v=200+Math.random()*55;d.data[i]=d.data[i+1]=d.data[i+2]=v;d.data[i+3]=255}g.putImageData(d,0,0)},false);noise.wrapS=noise.wrapT=T.RepeatWrapping;noise.repeat.set(6,6);
-  const bumpN=tex(512,512,(g,w,h)=>{const d=g.createImageData(w,h);for(let i=0;i<d.data.length;i+=4){const v=128+(Math.random()-.5)*60;d.data[i]=d.data[i+1]=d.data[i+2]=v;d.data[i+3]=255}g.putImageData(d,0,0)},false);bumpN.wrapS=bumpN.wrapT=T.RepeatWrapping;bumpN.repeat.set(5,5);
+  const bumpN=tex(512,512,(g,w,h)=>{const d=g.createImageData(w,h);for(let i=0;i<d.data.length;i+=4){const v=128+(Math.random()-.5)*60;d.data[i]=d.data[i+1]=d.data[i+2]=v;d.data[i+3]=255}g.putImageData(d,0,0)},false);bumpN.wrapS=bumpN.wrapT=T.RepeatWrapping;bumpN.repeat.set(14,14);
   const M={
-    shell:()=>new T.MeshPhysicalMaterial({color:0x0d0e0f,metalness:.0,roughness:.62,roughnessMap:noise,bumpMap:bumpN,bumpScale:.0025,clearcoat:.25,clearcoatRoughness:.5,sheen:new T.Color(0x202226)}),
+    shell:()=>new T.MeshPhysicalMaterial({color:0x121315,metalness:.0,roughness:.72,roughnessMap:noise,bumpMap:bumpN,bumpScale:.006,clearcoat:.25,clearcoatRoughness:.5,sheen:new T.Color(0x202226)}),
     satin:()=>new T.MeshPhysicalMaterial({color:0x1a1b1e,metalness:.05,roughness:.38,clearcoat:.6,clearcoatRoughness:.22}),
     rubber:()=>new T.MeshStandardMaterial({color:0x0d0d0e,roughness:.9,metalness:0}),
     alu:()=>new T.MeshPhysicalMaterial({color:0x26272a,metalness:.9,roughness:.3,clearcoat:.3}),
     chrome:()=>new T.MeshPhysicalMaterial({color:0xd7d9dc,metalness:1,roughness:.12}),
     gold:()=>new T.MeshPhysicalMaterial({color:0xe6b65e,metalness:1,roughness:.2}),
     red:()=>new T.MeshPhysicalMaterial({color:0xd0141f,metalness:.3,roughness:.35,clearcoat:.8}),
-    glass:()=>new T.MeshPhysicalMaterial({color:0x050608,metalness:0,roughness:.02,clearcoat:1,clearcoatRoughness:0,reflectivity:1,envMapIntensity:2.4}),
+    glass:()=>new T.MeshPhysicalMaterial({color:0x040506,metalness:0,roughness:.02,clearcoat:1,clearcoatRoughness:0,reflectivity:1,envMapIntensity:2.4,transparent:true,opacity:.82,depthWrite:false}),
     coat:()=>new T.MeshPhysicalMaterial({color:0x100d24,metalness:.45,roughness:.06,clearcoat:1,clearcoatRoughness:0,envMapIntensity:2.2,emissive:0x0b0820}),
   };
   const RB=(w,h,d,r,mat,seg=5)=>new T.Mesh(new T.RoundedBoxGeometry(w,h,d,seg,r),mat);
@@ -40,69 +40,119 @@ window.A6P2=function(T,R){
       g.strokeStyle="#55585e";g.lineWidth=w*.003;g.beginPath();g.moveTo(w*.05,h*.66);g.lineTo(w*.95,h*.66);g.stroke();g.font=`500 ${w*.026}px Inter,Arial,sans-serif`;g.fillStyle="#6e7177";g.fillText("Operating temp. -20 °C ~ 45 °C",w*.05,h*.76);g.fillText("BCX204-1950-7.74",w*.05,h*.83)},D/2+.002,{roughness:.45}));
     G.userData={name:"battery",size:L};return G}
 
-  // ---------- LENS: Action 6 (vaste lens, schroefbare glazen lenskap, variabel diafragma) ----------
-  // lagen: 0 kap+glas, 1 voorste element, 2 diafragma (6 lamellen), 3 achterste elementen, 4 houder
+  // ---------- LENS (naar productfoto): brede kap met grove kartel, plat glas met witte opdruk, groenig voorelement ----------
+  // lagen: 0 kap + glas, 1 voorste element, 2 diafragma (6 lamellen), 3 achterste elementen, 4 kraag/houder
   function lens(){const G=new T.Group(),layers=[0,1,2,3,4].map(()=>new T.Group());layers.forEach(l=>G.add(l));
-    const A=M.alu(),B=M.satin();
-    // 4: houder/boss (squircle) waar de lens in zit
-    const boss=plate(3.4,3.4,.7,1.0,M.shell(),.06);boss.position.z=-.35;layers[4].add(boss);
-    layers[4].add(lathe([[1.28,-.02],[1.38,-.02],[1.38,.05],[1.28,.06]],B));
-    // 0: schroefring met fijne kartel + vlak glas
-    const ring=new T.Group();ring.add(lathe([[1.18,0],[1.5,0],[1.53,.04],[1.53,.38],[1.49,.42],[1.3,.44],[1.24,.4],[1.18,.36]],A));
-    const kn=new T.InstancedMesh(new T.BoxGeometry(.035,.03,.3),A,180),o=new T.Object3D();for(let i=0;i<180;i++){const a=i/180*Math.PI*2;o.position.set(Math.cos(a)*1.535,Math.sin(a)*1.535,.2);o.rotation.set(0,0,a);o.updateMatrix();kn.setMatrixAt(i,o.matrix)}ring.add(kn);
-    const tr=tex(4096,128,(g,w,h)=>{g.fillStyle="#0e0f11";g.fillRect(0,0,w,h);g.fillStyle="#d9dbe0";g.font="500 54px Inter,Arial,sans-serif";g.textBaseline="middle";g.fillText("OSMO ACTION 6   ·   1/1.1\"   ·   f/2.0–4.0   ·   155°",120,h/2);g.fillText("LENS COVER",2600,h/2)});
-    const tring=new T.Mesh(new T.RingGeometry(1.22,1.31,256,1),new T.MeshStandardMaterial({map:tr,roughness:.55,metalness:.3}));{const uv=tring.geometry.attributes.uv,p=tring.geometry.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),a=(Math.atan2(y,x)/(Math.PI*2)+1)%1;uv.setXY(i,1-a,(Math.hypot(x,y)-1.22)/.09)}}tring.position.z=.431;ring.add(tring);
-    const cover=new T.Mesh(new T.CylinderGeometry(1.22,1.22,.06,128),M.glass());cover.rotation.x=Math.PI/2;cover.position.z=.39;ring.add(cover);
+    const B=M.satin(),SH=new T.MeshPhysicalMaterial({color:0x1c1d1f,roughness:.62,clearcoat:.2,clearcoatRoughness:.5});
+    // 4: kraag waarop de kap schroeft (zit in de behuizing)
+    layers[4].add(lathe([[1.2,-.5],[1.62,-.5],[1.62,-.05],[1.58,0],[1.2,0]],SH));
+    layers[4].add(lathe([[1.0,-.02],[1.2,-.02],[1.2,.03],[1.0,.03]],new T.MeshStandardMaterial({color:0x09090a,roughness:.6})));
+    // 0: lenskap: ring met grove afgeronde kartel
+    const ring=new T.Group();
+    ring.add(lathe([[1.5,0],[1.66,0],[1.7,.04],[1.7,.5],[1.66,.57],[1.58,.6],[1.53,.6],[1.5,.57]],SH));
+    const NK=72,kg=new T.RoundedBoxGeometry(.1,.11,.46,3,.045),kn=new T.InstancedMesh(kg,SH,NK),o=new T.Object3D();
+    for(let i=0;i<NK;i++){const a=i/NK*Math.PI*2;o.position.set(Math.cos(a)*1.71,Math.sin(a)*1.71,.28);o.rotation.set(0,0,a);o.updateMatrix();kn.setMatrixAt(i,o.matrix)}ring.add(kn);
+    // vlak glas
+    const glass=new T.Mesh(new T.CylinderGeometry(1.52,1.52,.05,160),M.glass());glass.rotation.x=Math.PI/2;glass.position.z=.56;ring.add(glass);
+    // opdruk op het glas: F2.0-4.0, FOV 155°, 1/1.1", dunne cirkel rond het venster
+    const pr=tex(1024,1024,(g,w,h)=>{g.clearRect(0,0,w,h);const c=w/2,k=w/3.0;g.strokeStyle="rgba(235,235,238,.75)";g.lineWidth=2.2;g.beginPath();g.arc(c,c,k*1.02,0,7);g.stroke();
+      g.fillStyle="rgba(240,240,243,.92)";g.textAlign="center";g.textBaseline="middle";g.font="500 46px Inter,Arial,sans-serif";
+      const put=(s,ang,r)=>{g.save();g.translate(c+Math.cos(ang)*r,c+Math.sin(ang)*r);g.rotate(ang+Math.PI/2);g.fillText(s,0,0);g.restore()};
+      put("F2.0 - 4.0",-Math.PI/2,k*1.24);
+      g.save();g.translate(c+Math.cos(2.45)*k*1.24,c+Math.sin(2.45)*k*1.24);g.rotate(2.45-Math.PI/2);g.fillText("FOV 155°",0,0);g.restore();
+      g.save();g.translate(c+Math.cos(.15)*k*1.24,c+Math.sin(.15)*k*1.24);g.rotate(.15-Math.PI/2+Math.PI);g.fillText("1/1.1\"",0,0);g.restore()});
+    const print=new T.Mesh(new T.CircleGeometry(1.5,96),new T.MeshBasicMaterial({map:pr,transparent:true,depthWrite:false,toneMapped:false}));print.position.z=.587;print.material.opacity=.9;ring.add(print);
     layers[0].add(ring);
-    // 1: voorste element (bolle koepel met paarse coating) in zwarte houder
-    layers[1].add(lathe([[.75,-.25],[1.12,-.25],[1.12,.05],[1.0,.1],[.78,.06]],B));
-    const dome=new T.Mesh(new T.SphereGeometry(1.25,128,64,0,Math.PI*2,0,.62),M.coat());dome.rotation.x=Math.PI/2;dome.position.z=-1.0;layers[1].add(dome);
+    // 1: voorste element: donker groen-zwart met coating en kleine bolle kern
+    layers[1].add(lathe([[.7,-.3],[1.02,-.3],[1.02,.06],[.9,.1],[.72,.06]],B));
+    const fe=new T.Mesh(new T.SphereGeometry(1.6,128,64,0,Math.PI*2,0,.62),new T.MeshPhysicalMaterial({color:0x0c1a12,metalness:.3,roughness:.05,clearcoat:1,clearcoatRoughness:0,envMapIntensity:2.4,emissive:0x02060a}));fe.rotation.x=Math.PI/2;fe.position.z=-1.35;fe.scale.set(.62,.62,.62);layers[1].add(fe);
+    const core=new T.Mesh(new T.SphereGeometry(.2,64,32),new T.MeshPhysicalMaterial({color:0x101418,metalness:.5,roughness:.05,clearcoat:1,envMapIntensity:3}));core.scale.z=.5;core.position.z=.05;layers[1].add(core);
+    const cring=lathe([[.2,0],[.27,0],[.27,.04],[.2,.05]],M.alu(),64);cring.position.z=.03;layers[1].add(cring);
     // 2: diafragma met 6 lamellen
     const ap=new T.Group();ap.add(lathe([[.55,-.05],[1.05,-.05],[1.05,.05],[.55,.05]],M.alu()));
     const bm=new T.MeshPhysicalMaterial({color:0x1b1c1f,metalness:.8,roughness:.28,side:T.DoubleSide});
     for(let i=0;i<6;i++){const s=new T.Shape();s.moveTo(0,0);s.absarc(0,0,.95,0,1.25,false);s.lineTo(.25,.12);s.lineTo(0,0);const b=new T.Mesh(new T.ExtrudeGeometry(s,{depth:.012,bevelEnabled:false,curveSegments:24}),bm);const p=new T.Group();p.add(b);b.position.set(-.42,-.05,0);p.rotation.z=i/6*Math.PI*2;p.position.z=i*.004;p.userData.blade=true;ap.add(p)}
     layers[2].add(ap);
-    // 3: achterste lenselementen (3 schijven) + barrel
+    // 3: achterste elementen + barrel
     layers[3].add(lathe([[.5,-.45],[.82,-.45],[.82,.25],[.5,.25]],B));
-    [[.0,.62],[.16,.55],[-.2,.5]].forEach(([z,r])=>{const e=new T.Mesh(new T.CylinderGeometry(r,r,.06,96),new T.MeshPhysicalMaterial({color:0x223055,metalness:.2,roughness:.03,clearcoat:1,transparent:true,opacity:.75,envMapIntensity:2}));e.rotation.x=Math.PI/2;e.position.z=z;layers[3].add(e)});
-    // gemonteerd: posities langs z
-    const home=[-.75,-.5,-1.15,-1.4,-.75];layers.forEach((l,i)=>{l.position.z=home[i];l.userData.home=home[i]});
-    G.userData={name:"lens",size:3.4,layers,
-      open(f){layers.forEach((l,i)=>{l.position.z=l.userData.home+f*(2-i)*1.15})}, // f 0..1: lagen schuiven uit elkaar
-      aperture(a){ap.children.forEach(p=>{if(p.userData.blade)p.children[0].rotation.z=-.15+a*.55})}};// a 0=open f/2, 1=dicht f/4
+    [[.0,.62],[.16,.55],[-.2,.5]].forEach(([z,r])=>{const e=new T.Mesh(new T.CylinderGeometry(r,r,.06,96),new T.MeshPhysicalMaterial({color:0x1d3a2c,metalness:.2,roughness:.03,clearcoat:1,transparent:true,opacity:.8,envMapIntensity:2}));e.rotation.x=Math.PI/2;e.position.z=z;layers[3].add(e)});
+    const home=[0,-.35,-.65,-.95,0];layers.forEach((l,i)=>{l.position.z=home[i];l.userData.home=home[i]});
+    G.userData={name:"lens",size:3.5,layers,
+      open(f){layers.forEach((l,i)=>{l.position.z=l.userData.home+f*(2-i)*1.25})},
+      aperture(a){ap.children.forEach(p=>{if(p.userData.blade)p.children[0].rotation.z=-.15+a*.55})}};
     return G}
 
   // ---------- SCHERM: zwart OLED-glas, alleen reflecties ----------
   function screen(w,h,r){const G=new T.Group();
-    G.add(plate(w+.16,h+.16,.12,r+.08,M.satin(),.02));
-    const panel=plate(w,h,.02,r,new T.MeshPhysicalMaterial({color:0x020203,metalness:0,roughness:.04,clearcoat:1,clearcoatRoughness:0,reflectivity:1,envMapIntensity:2.6}),.006);panel.position.z=.074;G.add(panel);
-    // heel subtiele pixelstructuur die je enkel in het licht ziet
+    G.add(plate(w+.14,h+.14,.1,r+.07,new T.MeshPhysicalMaterial({color:0x060607,roughness:.3,clearcoat:.8}),.02));
+    const panel=plate(w,h,.02,r,new T.MeshPhysicalMaterial({color:0x020203,metalness:0,roughness:.03,clearcoat:1,clearcoatRoughness:0,reflectivity:1,envMapIntensity:2.6}),.006);panel.position.z=.062;G.add(panel);
     G.userData={name:"screen",size:Math.max(w,h)};return G}
 
-  // ---------- CAMERA: 72.8 × 47.2 × 33.1 mm, volledig zwart ----------
-  function camera(){const G=new T.Group(),Wd=7.28,H=4.72,D=3.31;
-    const sh=M.shell();G.add(RB(Wd,H,D,.55,sh,8));
-    // naad + zijdeurtjes
-    const seam=new T.MeshStandardMaterial({color:0x050506,roughness:.9});
-    [-1,1].forEach(s=>{const d=RB(.02,3.04,2.34,.12,seam,2);d.position.set(s*(Wd/2+.004),-.1,0);G.add(d);const dr=RB(.03,2.96,2.26,.1,sh,3);dr.position.set(s*(Wd/2+.012),-.1,0);G.add(dr);const sl=RB(.06,.5,.18,.05,M.satin(),2);sl.position.set(s*(Wd/2+.02),.2,.85);G.add(sl)});
-    // voorscherm 1.46" (vierkant ~26 mm) links
-    const fs=screen(2.5,2.5,.32);fs.position.set(-1.85,.25,D/2);G.add(fs);
-    // ACTION-reliëf onder het voorscherm + kleurtemperatuursensor
-    {const ac=decal(2.6,.45,(g,w,h)=>{g.clearRect(0,0,w,h);g.fillStyle="#3a3c42";g.font=`700 ${h*.62}px Inter,Arial,sans-serif`;g.textBaseline="middle";g.fillText("ACTION",w*.04,h*.55)},D/2+.003,{roughness:.35,metalness:.6});ac.position.set(-1.95,-1.55,D/2+.003);G.add(ac)}
-    const cts=new T.Mesh(new T.CircleGeometry(.13,48),M.glass());cts.position.set(-.45,-1.6,D/2+.004);G.add(cts);
-    // lens rechts, steekt uit boven de behuizing
-    const ln=lens();ln.scale.setScalar(.92);ln.position.set(1.75,1.0,D/2+.75*.92+.12);G.add(ln);
-    // opnameknop boven met rode rand
-    const btn=new T.Group();btn.add(lathe([[0,0],[.42,0],[.44,.03],[.44,.12],[0,.12]],M.red()));btn.add(lathe([[0,.1],[.36,.1],[.36,.2],[.33,.23],[0,.24]],M.satin()));btn.rotation.x=-Math.PI/2;btn.position.set(-1.6,H/2-.02,-.1);G.add(btn);
-    // aan/uit-knop zijkant
-    const pw=lathe([[0,0],[.22,0],[.22,.08],[.19,.11],[0,.11]],M.satin(),48);pw.rotation.set(0,Math.PI/2,0);pw.position.set(Wd/2,1.2,.6);G.add(pw);
-    // microfoongaatjes
-    for(let i=0;i<4;i++){const hh=new T.Mesh(new T.CircleGeometry(.04,16),seam);hh.position.set(.4+i*.16,H/2+.001,1.0);hh.rotation.x=-Math.PI/2;G.add(hh)}
-    // achterscherm 2.5"
-    const bs=screen(5.6,3.2,.3);bs.rotation.y=Math.PI;bs.position.set(0,0,-D/2);G.add(bs);
-    // magnetische klemmen onderaan
-    [-1,1].forEach(s=>{const c=RB(1.3,.32,1.8,.08,M.satin(),3);c.position.set(s*1.6,-H/2-.12,0);G.add(c)});
-    G.userData={name:"camera",size:Wd,lens:ln};return G}
+  // ---------- SENSOR (chip): keramische behuizing, iriserende die, golddraadjes, glas ----------
+  function sensor(){const G=new T.Group();
+    const pcb=plate(3.2,3.2,.16,.12,new T.MeshPhysicalMaterial({color:0x0e2a20,roughness:.45,clearcoat:.7,clearcoatRoughness:.2}),.012);pcb.position.z=-.12;G.add(pcb);
+    G.add(Object.assign(decal(3.1,3.1,(g,w,h)=>{g.clearRect(0,0,w,h);g.strokeStyle="#c9a24f";g.lineWidth=3;for(let i=0;i<60;i++){const s=40+i*15.5;[[s,0,s,90+(i%5)*12],[0,s,95+(i%4)*10,s],[w,s,w-95-(i%6)*9,s],[s,h,s,h-90-(i%3)*14]].forEach(([a,b,c,d])=>{g.beginPath();g.moveTo(a,b);g.lineTo(c,d);g.stroke()})}
+      g.fillStyle="#d8b35e";for(const[x,y]of[[60,60],[w-60,60],[60,h-60],[w-60,h-60]]){g.beginPath();g.arc(x,y,26,0,7);g.fill()}},-.039),{}));
+    const pk=plate(2.2,2.2,.22,.06,new T.MeshPhysicalMaterial({color:0x1c1c1e,roughness:.55,clearcoat:.4}),.015);pk.position.z=.07;G.add(pk);
+    const well=plate(1.7,1.7,.06,.04,new T.MeshPhysicalMaterial({color:0x8a6a2e,metalness:1,roughness:.3}),.005);well.position.z=.16;G.add(well);
+    const dt=tex(2048,2048,(g,w,h)=>{const gr=g.createLinearGradient(0,0,w,h);gr.addColorStop(0,"#1d2c66");gr.addColorStop(.3,"#5b2f7c");gr.addColorStop(.55,"#1c6170");gr.addColorStop(.8,"#4a6a3a");gr.addColorStop(1,"#6a4a2a");g.fillStyle=gr;g.fillRect(0,0,w,h);
+      g.globalAlpha=.28;g.strokeStyle="#000";g.lineWidth=1.5;for(let i=0;i<w;i+=7){g.beginPath();g.moveTo(i,0);g.lineTo(i,h);g.stroke();g.beginPath();g.moveTo(0,i);g.lineTo(w,i);g.stroke()}
+      g.globalAlpha=1;g.fillStyle="#141418";g.fillRect(0,0,w,110);g.fillRect(0,h-110,w,110);g.fillRect(0,0,110,h);g.fillRect(w-110,0,110,h);g.fillStyle="#c79e4a";for(let i=0;i<64;i++){const p=140+i*27.8;g.fillRect(p,30,14,50);g.fillRect(p,h-80,14,50);g.fillRect(30,p,50,14);g.fillRect(w-80,p,50,14)}});
+    const die=new T.Mesh(new T.PlaneGeometry(1.5,1.5),new T.MeshPhysicalMaterial({map:dt,metalness:.7,roughness:.1,clearcoat:1,clearcoatRoughness:0,envMapIntensity:1.8}));die.position.z=.192;G.add(die);
+    // golddraadjes van die naar behuizing
+    const wm=M.gold();for(let s=0;s<4;s++)for(let i=0;i<24;i++){const v=-.66+i*(1.32/23),a=s*Math.PI/2,c=new T.CatmullRomCurve3([new T.Vector3(.71,v,.195),new T.Vector3(.8,v,.26),new T.Vector3(.9,v,.19)]),w=new T.Mesh(new T.TubeGeometry(c,8,.005,5),wm);w.rotation.z=a;G.add(w)}
+    const cov=plate(1.95,1.95,.04,.04,new T.MeshPhysicalMaterial({color:0xaabbdd,metalness:0,roughness:0,transparent:true,opacity:.12,clearcoat:1,envMapIntensity:2.5}),.004);cov.position.z=.27;G.add(cov);
+    G.userData={name:"sensor",size:3.2};return G}
 
-  return {battery,lens,screen,camera,M,tex}
+  // ---------- CAMERA (naar productfoto) ----------
+  function camera(o={}){const G=new T.Group(),Wd=7.28,H=4.72,D=3.31,fz=D/2,bare=!!o.bare;
+    const sh=M.shell(),dark=new T.MeshStandardMaterial({color:0x060607,roughness:.85});
+    G.add(RB(Wd,H,D,.62,sh,10));
+    // groef rond de onderkant (snelkoppeling-basis)
+    // voorscherm 1.46"
+    const fs=screen(2.5,2.6,.3);fs.position.set(-2.05,.55,fz);if(!bare)G.add(fs);
+    // ACTION-reliëf + puntje + kleurtemperatuursensor (pil)
+    const ac=decal(2.3,.5,(g,w,h)=>{g.clearRect(0,0,w,h);g.font=`300 ${h*.82}px "Helvetica Neue",Arial,sans-serif`;g.textBaseline="middle";g.lineWidth=h*.035;g.strokeStyle="#4a4c51";g.strokeText("ACTION",w*.01,h*.56);g.fillStyle="#1d1e21";g.fillText("ACTION",w*.01,h*.56)},fz+.004,{roughness:.6});ac.position.set(-2.1,-1.22,fz+.004);G.add(ac);
+    const dot=new T.Mesh(new T.CircleGeometry(.045,24),dark);dot.position.set(-.67,-1.22,fz+.005);G.add(dot);
+    const pill=plate(.62,.4,.06,.17,M.satin(),.015);pill.position.set(-.18,-1.17,fz+.01);G.add(pill);
+    const pw=plate(.3,.15,.02,.07,new T.MeshPhysicalMaterial({color:0xe8e8ea,roughness:.25,transmission:0,clearcoat:1,emissive:0x2a2a2a}),.005);pw.position.set(-.18,-1.17,fz+.045);G.add(pw);
+    // grote 6
+    const six=decal(.8,1.0,(g,w,h)=>{g.clearRect(0,0,w,h);g.font=`300 ${h*.95}px "Helvetica Neue",Arial,sans-serif`;g.textAlign="center";g.textBaseline="middle";g.lineWidth=w*.025;g.strokeStyle="#4a4c51";g.strokeText("6",w/2,h*.55);g.fillStyle="#1d1e21";g.fillText("6",w/2,h*.55)},0,{roughness:.6});six.position.set(2.75,-.98,fz+.004);G.add(six);
+    // luidsprekersleuven rechtsonder voorkant
+    for(let i=0;i<4;i++){const s=RB(.4-i*.03,.04,.04,.018,dark,2);s.position.set(2.85,-1.78+i*.11,fz-.005);G.add(s)}
+    // twee snelkoppeling-klemmen voorkant onderaan
+    [-2.05,1.05].forEach(x=>{const rec=RB(1.15,.5,.2,.08,dark,3);rec.position.set(x,-1.9,fz-.06);G.add(rec);const cl=new T.Group();cl.add(RB(.55,.36,.16,.05,M.satin(),3));for(let i=0;i<4;i++){const r=RB(.05,.3,.05,.02,dark,2);r.position.set(-.14+i*.09,0,.08);cl.add(r)}cl.position.set(x+.15,-1.9,fz-.02);G.add(cl)});
+    // lens: rechtsboven, steekt boven en opzij uit
+    const ln=bare?null:lens();if(ln){ln.scale.setScalar(1.06);ln.position.set(1.5,.8,fz+.02);G.add(ln)}
+    // rechterzijkant: knoppenpaneel (aan/uit + QS) en deurtje met schuifje
+    const side=new T.Group();side.rotation.y=Math.PI/2;side.position.set(Wd/2,0,0);G.add(side);
+    const bp=plate(1.15,1.75,.04,.22,dark,.01);bp.position.set(.55,.95,0);side.add(bp);
+    [[.95,"⏻"],[.45,"QS"]].forEach(([y,s],i)=>{const b=plate(.92,.62,.12,.18,M.satin(),.03);b.position.set(.55,y+.27-i*.08,.04);side.add(b);
+      const ic=decal(.5,.4,(g,w,h)=>{g.clearRect(0,0,w,h);g.fillStyle="#55575c";g.textAlign="center";g.textBaseline="middle";g.font=`700 ${h*.62}px Arial,sans-serif`;g.fillText(s,w/2,h/2)},0,{});ic.position.set(.55,y+.27-i*.08,.11);side.add(ic)});
+    const door=plate(2.25,1.85,.03,.2,dark,.008);door.position.set(-.2,-.95,0);side.add(door);
+    const dr=plate(2.18,1.78,.05,.18,sh,.012);dr.position.set(-.2,-.95,.02);side.add(dr);
+    const sl=new T.Group();sl.add(plate(.36,.62,.1,.1,M.satin(),.02));for(let i=0;i<5;i++){const r=RB(.28,.035,.04,.015,dark,2);r.position.set(0,-.2+i*.1,.06);sl.add(r)}sl.position.set(.62,-.62,.06);side.add(sl);
+    // bovenkant: opnameknop met rode rand + microfoongaatjes
+    const btn=new T.Group();btn.add(lathe([[0,0],[.46,0],[.48,.03],[.48,.1],[0,.1]],M.red()));btn.add(lathe([[0,.08],[.4,.08],[.4,.18],[.37,.21],[0,.22]],M.satin()));btn.rotation.x=-Math.PI/2;btn.position.set(-1.7,H/2-.01,-.2);G.add(btn);
+    for(let i=0;i<3;i++){const hh=new T.Mesh(new T.CircleGeometry(.035,16),dark);hh.position.set(-.4+i*.13,H/2+.002,.9);hh.rotation.x=-Math.PI/2;G.add(hh)}
+    // linkerzijkant: USB-C-deurtje
+    const ld=plate(1.6,1.3,.04,.18,dark,.01);ld.rotation.y=-Math.PI/2;ld.position.set(-Wd/2-.005,-.3,0);G.add(ld);
+    // achterscherm 2.5"
+    const bs=screen(5.7,3.3,.32);bs.rotation.y=Math.PI;bs.position.set(0,.15,-fz);if(!bare)G.add(bs);
+    G.userData={name:"camera",size:Wd,lens:ln,anchors:{
+      lens:{p:new T.Vector3(1.5,.8,fz+.02),r:new T.Euler(0,0,0),s:1.06},
+      sensor:{p:new T.Vector3(1.5,.8,-.35),r:new T.Euler(0,0,0),s:.42},
+      battery:{p:new T.Vector3(-1.2,-.25,-.55),r:new T.Euler(0,0,0),s:1},
+      screens:{p:new T.Vector3(0,0,0),r:new T.Euler(0,0,0),s:1},
+      sd:{p:new T.Vector3(2.55,-1.3,-.9),r:new T.Euler(0,0,Math.PI/2),s:.8}}};return G}
+
+  // ---------- microSD ----------
+  function sd(){const G=new T.Group(),s=new T.Shape(),W=1.1,H=1.5;
+    s.moveTo(-W/2,-H/2);s.lineTo(W/2,-H/2);s.lineTo(W/2,H/2-.04);s.lineTo(W/2-.04,H/2);s.lineTo(-W/2+.32,H/2);s.lineTo(-W/2+.28,H/2-.07);s.lineTo(-W/2+.05,H/2-.07);s.lineTo(-W/2,H/2-.12);s.lineTo(-W/2,.24);s.lineTo(-W/2+.05,.19);s.lineTo(-W/2+.05,.03);s.lineTo(-W/2,-.02);s.lineTo(-W/2,-H/2);
+    const g=new T.ExtrudeGeometry(s,{depth:.06,bevelEnabled:true,bevelSize:.008,bevelThickness:.008,bevelSegments:2});g.translate(0,0,-.03);G.add(new T.Mesh(g,M.satin()));
+    G.add(decal(W-.1,H-.24,(g,w,h)=>{g.fillStyle="#1b1c1f";g.fillRect(0,0,w,h);g.fillStyle="#c40d1e";g.fillRect(0,h*.62,w,h*.38);g.fillStyle="#fff";g.font=`800 ${w*.15}px Inter,Arial,sans-serif`;g.fillText("128 GB",w*.07,h*.85);g.font=`700 ${w*.08}px Inter,Arial,sans-serif`;g.fillStyle="#e6e6e8";g.fillText("microSDXC",w*.07,h*.5);g.font=`600 ${w*.055}px Inter,Arial,sans-serif`;g.fillStyle="#9aa0a8";g.fillText("U3  V30  A2",w*.07,h*.57)},.04,{roughness:.35,transparent:false}).translateY(-.08));
+    for(let i=0;i<8;i++){const c=RB(.08,.24,.01,.004,M.gold(),1);c.position.set(-W/2+.13+i*.12,H/2-.22,-.04);G.add(c)}
+    G.userData={name:"sd",size:1.5};return G}
+
+  return {battery,lens,screen,sensor,camera,sd,M,tex}
 };

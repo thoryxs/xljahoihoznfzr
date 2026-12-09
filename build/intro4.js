@@ -20,10 +20,13 @@
   // ---- tijdlijn (s) ----
   // elk onderdeel: B opbouw, V golf naar 'schoon', AS samenkomen (lens: telescoop, sensor: waaier, batterij: schelp; schermen en SD blijven heel), M eigen moment, K afbreken
   const PRES=2.3,SL=[{B:2.0,V:1.0,AS:1.8,M:1.9,K:.9},{B:2.0,V:1.0,AS:1.9,M:1.6,K:.9},{B:2.0,V:1.0,AS:2.1,M:1.3,K:.9},{B:2.0,V:1.0,AS:.2,M:3.7,K:.9},{B:1.8,V:.9,AS:.2,M:3.0,K:.9}],A=[];
-  {let a=PRES;SL.forEach((s,k)=>{A.push(a);s.A0=s.B+s.V+.15;s.M0=s.A0+s.AS;s.K0=s.M0+s.M;s.E=s.K0+s.K;a+=s.K0+.6})}
+  {let a=PRES;SL.forEach((s,k)=>{A.push(a);s.A0=s.B+s.V+.15;s.M0=s.A0+s.AS;s.K0=s.M0+s.M;s.E=s.K0+s.K;a+=s.K0+.25})}
   // finale: pas als het laatste onderdeel volledig afgebroken is. Exploded view in blokjes -> onderdelen slaan er één voor één in -> één golf vanaf de lens -> tonen, terugtrekken -> camera valt uiteen en de pagina komt van de randen binnen
   const F0=A[4]+SL[4].E+.15,FA=F0+2.6,SPC=.48,SLM=.85,FR=FA+5*SPC+SLM+.45,FRd=1.6,FD=FR+FRd+.15,OUT0=FD+4.6,OUTd=1.5,END=OUT0+2.1;
   const CAPC=["left","right","left","right","left"];
+  // productreis: elk onderdeel staat op zijn eigen plek; de camera rijdt naar het volgende terwijl het vorige uiteenvalt
+  const DX=24,OFFX=[0,1,2,3,4,5].map(k=>k*DX);
+  function camX(t){let x=0;for(let k=0;k<5;k++){const a=A[k]+SL[k].K0+.2,b=(k<4?A[k+1]:F0)+1.65;x+=DX*eio((t-a)/(b-a))}return x}
   const cl=(v,a=0,b=1)=>Math.min(b,Math.max(a,v)),ease=t=>{t=cl(t);return 1-Math.pow(1-t,3)},eio=t=>{t=cl(t);return t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2},ss=(a,b,x)=>{const t=cl((x-a)/(b-a));return t*t*(3-2*t)},sm5=t=>{t=cl(t);return t*t*t*(t*(t*6-15)+10)};
   const bell=(m,a,h,d)=>sm5(m/a)*(1-sm5((m-a-h)/d));
 
@@ -56,7 +59,7 @@
     const bgc=document.createElement("canvas");bgc.width=bgc.height=256;{const x=bgc.getContext("2d"),gr=x.createRadialGradient(128,128,0,128,128,128);gr.addColorStop(0,"rgba(255,255,255,1)");gr.addColorStop(.2,"rgba(255,255,255,.7)");gr.addColorStop(.5,"rgba(255,255,255,.22)");gr.addColorStop(.78,"rgba(255,255,255,.05)");gr.addColorStop(1,"rgba(255,255,255,0)");x.fillStyle=gr;x.fillRect(0,0,256,256)}
     const bgl=new T.Mesh(new T.PlaneGeometry(1,1),new T.MeshBasicMaterial({map:new T.CanvasTexture(bgc),color:0x000000,transparent:true,blending:T.AdditiveBlending,depthWrite:false,fog:false}));bgl.position.z=-14;bgl.scale.set(19,15,1);bgl.renderOrder=-1;S.add(bgl);
     // stofdeeltjes voor diepte
-    {const n=700,g=new T.BufferGeometry(),p=new Float32Array(n*3);for(let i=0;i<n;i++){p[i*3]=(Math.random()-.5)*50;p[i*3+1]=(Math.random()-.5)*28;p[i*3+2]=-20+Math.random()*30}g.setAttribute("position",new T.BufferAttribute(p,3));
+    {const n=2600,g=new T.BufferGeometry(),p=new Float32Array(n*3);for(let i=0;i<n;i++){p[i*3]=-30+Math.random()*(5*DX+60);p[i*3+1]=(Math.random()-.5)*28;p[i*3+2]=-20+Math.random()*30}g.setAttribute("position",new T.BufferAttribute(p,3));
       const sc=document.createElement("canvas");sc.width=sc.height=64;const x=sc.getContext("2d"),gr=x.createRadialGradient(32,32,0,32,32,32);gr.addColorStop(0,"rgba(255,235,215,.9)");gr.addColorStop(1,"rgba(255,235,215,0)");x.fillStyle=gr;x.fillRect(0,0,64,64);
       const dust=new T.Points(g,new T.PointsMaterial({map:new T.CanvasTexture(sc),size:.07,transparent:true,opacity:.16,depthWrite:false,blending:T.AdditiveBlending}));S.add(dust);S.userData.dust=dust}
 
@@ -143,7 +146,7 @@
       P1.forEach((p,i)=>{const v=fld(FV,p);mn=Math.min(mn,v);mx=Math.max(mx,v);bd[i]=fld(F00,p);b0=Math.min(b0,bd[i]);b1=Math.max(b1,bd[i])});
       for(let i=0;i<n;i++)bd[i]=(bd[i]-b0)/((b1-b0)||1);
       exAll(it,0);
-      const a=rnd()*Math.PI*2;it.dir=new T.Vector3(Math.cos(a),Math.sin(a)*.8,(rnd()-.5)*.7).normalize();   // willekeurige richting om af te breken
+      it.dir=new T.Vector3(1,(rnd()-.5)*.5,(rnd()-.5)*.5).normalize();   // afbreken in de rijrichting: de blokjes stromen mee naar het volgende onderdeel
       Object.assign(it,{FV,r1:[mn-.02,mx+.02],bd});
       it.mov=[];parts.forEach((p,j)=>{if(p.ex.lengthSq()>1e-6)it.mov.push(j)});   // stukken die inklikken, in volgorde
       return it}
@@ -206,7 +209,7 @@
       return out.multiplyScalar(r0+a*a*(6.5+cr.r3*7.5)).add(ctr).addScaledVector(VA,a*(cr.r4-.5)*7.5)}
     function cubeRun(o,ci){const{tg,n,off,PW,u,mode,F,rv,H,dur,sz,imp,tt,bd,build,inv}=o,qq=o.q,kc=o.k;
       if(o.Ow)W0v.copy(o.Ow);if(o.peel)pW.copy(o.peel).applyQuaternion(qq);else pW.set(0,0,0);nW.set(0,0,1).applyQuaternion(qq);
-      if(build==="arc")for(let j=0;j<5;j++)corner(j,MID,CD[j]).sub(o.ctr).normalize();
+      const cx0=o.cx||0;if(build==="arc")for(let j=0;j<5;j++){corner(j,MID,CD[j]);CD[j].x+=cx0;CD[j].sub(o.ctr).normalize()}
       for(let i=0;i<n&&ci<NC;i++,ci++){const cr=CR[off+i],g=tg[i];let stx=1,hot=0;
         tv.copy(g.p).applyMatrix4(PW[g.pi]);lp.copy(tv).applyMatrix4(inv);
         const fv=fld(F,lp),jt=cr.r5*.05*H;let sc=0;
@@ -219,7 +222,7 @@
           else if(build==="vortex"){dl=(o.d0||0)+cr.r4*.75+cr.r*.2;du=1.35+cr.r5*.75}
           else{dl=bd[i]*.95+cr.r4*.15;du=.75+cr.r5*.3}
           const x=(u-dl)/du;
-          if(x>0){const e=x>=1?1:1-Math.pow(1-x,4),a=1-e;corner(kc<0?i%5:kc,cr,s0);
+          if(x>0){const e=x>=1?1:1-Math.pow(1-x,4),a=1-e;corner(kc<0?i%5:kc,cr,s0);s0.x+=cx0;
             // doel; bij 'swirl' eerst gedraaid en verder van de as, ontrolt naar de echte plek
             if(build==="swirl"&&a>0){const th=a*a*(2.6+cr.r*1.4),c=Math.cos(th),s=Math.sin(th),k2=1+a*.6;lt.set((lp.x*c-lp.y*s)*k2,(lp.x*s+lp.y*c)*k2,lp.z+a*1.5).applyMatrix4(o.Mp)}else lt.copy(tv);
             if(build==="drop"){cp.copy(lt).addScaledVector(nW,3.2+cr.r*1.8);cp.x+=(s0.x-lt.x)*.25;cp.y+=(s0.y-lt.y)*.25}
@@ -249,7 +252,7 @@
     const SD=[];for(let i=0;i<NSt;i++)SD.push({d:rnd()*.45,ox:(rnd()-.5),oy:(rnd()-.5),oz:(rnd()-.5),sz:.03+Math.pow(rnd(),3)*.09,ph:rnd()*6.28});
     function updStars(t){const fs=(t-(FD-.6))/3.2;
       for(let i=0;i<NSt;i++){const d=SD[i],s=fs*1.3-d.d;let a=0;
-        if(s>0&&s<1){const ang=-2.6+s*2.4;tv.set(Math.cos(ang)*9+d.ox*2,1.5+Math.sin(s*Math.PI)*3.6+d.oy*2,-4+s*(CAMZ-6)+d.oz*2.5);a=Math.sin(s*Math.PI)*d.sz*2.4*(.7+.3*Math.sin(t*20+d.ph))}
+        if(s>0&&s<1){const ang=-2.6+s*2.4;tv.set(OFFX[5]+Math.cos(ang)*9+d.ox*2,1.5+Math.sin(s*Math.PI)*3.6+d.oy*2,-4+s*(CAMZ-6)+d.oz*2.5);a=Math.sin(s*Math.PI)*d.sz*2.4*(.7+.3*Math.sin(t*20+d.ph))}
         if(a<=0)tv.set(0,-99,0);stP[i*3]=tv.x;stP[i*3+1]=tv.y;stP[i*3+2]=tv.z;stA[i]=a}
       stG.attributes.position.needsUpdate=true;stG.attributes.a.needsUpdate=true}
     // lensglinster (anamorf): als de lichtveeg over het glas gaat
@@ -261,7 +264,7 @@
     // ---- presentatie-pose + eigen moment per onderdeel ----
     const eu=new T.Euler(0,0,0,"YXZ"),vP=new T.Vector3(),vS=new T.Vector3(),q1=new T.Quaternion();
     function pose(it,i,t,u,live){const cf=it.cf,s=SL[SLOT[i]],m=u-s.M0,pt=portrait,ud=it.model.userData;
-      let x=(pt?cf.posP[0]:cf.pos[0])*hw,y=(pt?cf.posP[1]:cf.pos[1])*hh+Math.sin(t*.9+i*1.7)*.05,z=pt?0:cf.pos[2],sc=pt?cf.posP[2]:1;
+      let x=(pt?cf.posP[0]:cf.pos[0])*hw+OFFX[SLOT[i]],y=(pt?cf.posP[1]:cf.pos[1])*hh+Math.sin(t*.9+i*1.7)*.05,z=pt?0:cf.pos[2],sc=pt?cf.posP[2]:1;
       // van de 'exploded'-hoek naar de heldenhoek terwijl de stukken samenkomen
       const w=eio((u-s.A0+.2)/(Math.max(s.AS,1.7)+.3)),drift=(-.5+eio(u/(s.E+.4)))*cf.spin;
       let rx=cf.rx[0]+(cf.rot[0]-cf.rx[0])*w,ry=cf.rx[1]+(cf.rot[1]-cf.rx[1])*w+drift,rz=cf.rx[2]+(cf.rot[2]-cf.rx[2])*w;
@@ -308,14 +311,14 @@
         const fa=eio((t-FA)/(FD-FA)),fo=eio((t-FD+.4)/(END-FD+.4)),fy=eio((t-FR)/(FD+1.2-FR))*(portrait?.5:1);
         const swF=ss(F0-.9,F0+.9,t)*(1-eio((t-F0-.9)/(FR+.3-F0-.9)));   // camera zwaait mee met de draaikolk
         const ang=Math.sin(t*.13)*.04+orb+fa*.22-fo*.3-.5*swF,dist=CAMZ-push-fa*2.2+fo*5.4+1.2*swF;
-        C.position.set(Math.sin(ang)*dist,.6+Math.sin(t*.11)*.25+fa*.8-fo*.3+1.3*swF,Math.cos(ang)*dist);
-        {const dL=t-(FA+5*SPC+SLM),kick=dL>0?Math.exp(-dL*3.2)*(1-Math.exp(-dL*28)):0,fv=28-3*kick;if(Math.abs(C.fov-fv)>1e-4){C.fov=fv;C.updateProjectionMatrix()}}C.lookAt(0,fa*.15-fy*.65,0);C.rotateZ(Math.sin(t*.2)*.01);
+        const cxt=camX(t);C.position.set(cxt+Math.sin(ang)*dist,.6+Math.sin(t*.11)*.25+fa*.8-fo*.3+1.3*swF,Math.cos(ang)*dist);
+        {const dL=t-(FA+5*SPC+SLM),kick=dL>0?Math.exp(-dL*3.2)*(1-Math.exp(-dL*28)):0,fv=28-3*kick;if(Math.abs(C.fov-fv)>1e-4){C.fov=fv;C.updateProjectionMatrix()}}C.lookAt(cxt,fa*.15-fy*.65,0);C.rotateZ(Math.sin(t*.2)*.01);
         let sk=0;for(let oi=0;oi<6;oi++){const d=t-(FA+oi*SPC+SLM);if(d>0)sk+=Math.exp(-d*9)*(oi===5?1.6:1)}if(sk>.002){C.position.x+=(Math.sin(t*97)+Math.sin(t*61))*.5*sk*.09;C.position.y+=(Math.sin(t*83)+Math.cos(t*47))*.5*sk*.07;C.rotateZ(Math.sin(t*71)*sk*.004)}}
-      S.userData.dust.rotation.y=t*.008;S.userData.dust.position.y=Math.sin(t*.1)*.3;
+      S.userData.dust.position.x=Math.sin(t*.05)*.8;S.userData.dust.position.y=Math.sin(t*.1)*.3;
       let ci=0;
       const fin=t>=F0-.05;
       // behuizing (finale)
-      camG.position.set(portrait?1.1*(1-ss(FR,FD,t)):0,.2,0);camG.scale.setScalar(portrait?.34:camScale);
+      camG.position.set(OFFX[5]+(portrait?1.1*(1-ss(FR,FD,t)):0),.2,0);camG.scale.setScalar(portrait?.34:camScale);
       camG.rotation.set(.14+Math.sin(t*.4)*.02,-1.0+eio((t-F0)/(END-F0))*.75,0);camG.updateMatrixWorld(true);const qCam=camG.getWorldQuaternion(new T.Quaternion());invCam.copy(camG.matrixWorld).invert();
       FOw.copy(FF.o).applyMatrix4(camG.matrixWorld);
       const RV=FFr[0]+HF*(t-FR)/FRd,RO=FFr[1]-HF*(t-OUT0)/OUTd,uRF=t<FR?-99:t<FR+FRd?RV:t<OUT0?99:RO;
@@ -331,7 +334,7 @@
             const f0=.25*it.Rb-.3,f1=2.25*it.Rb+.3;H=f1-f0;rv=f1-H*(u-s.K0)/s.K;mode=2;dur=s.K}
           if(live){setU(it.U,F,it.IV,mode===1&&u>s.B+s.V+.1?99:rv);it.model.visible=u>=s.B&&u<s.E+.05}
           if(u<s.A0+.6||mode===2){ow.copy(it.FV.o).applyMatrix4(it.MD);
-            ci=cubeRun({tg:it.tg,n:it.tg.length,off:it.off,PW:it.PW,inv:it.IV,Mp:it.MD,u,mode,F,rv,H,dur,sz:it.cf.cs,q:it.qd,k:it.cf.cor,bd:it.bd,build:it.cf.build,Ow:ow,peel:it.peel,dir:it.dir},ci)}}
+            ci=cubeRun({tg:it.tg,n:it.tg.length,off:it.off,PW:it.PW,inv:it.IV,Mp:it.MD,u,mode,F,rv,H,dur,sz:it.cf.cs,q:it.qd,k:it.cf.cor,bd:it.bd,build:it.cf.build,Ow:ow,peel:it.peel,dir:it.dir,cx:OFFX[SLOT[i]]},ci)}}
         else if(!fin)it.pivot.visible=false;
         if(!fin)return;
         // finale: exploded view in blokjes -> onderdelen slaan erin (terugtrekken, draaien, inslag)

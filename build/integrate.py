@@ -49,6 +49,9 @@ rep('</head>','<script>try{if(localStorage.getItem("a6-intro")!=="1"&&!matchMedi
 rep('<body>','<body>\n<div id="intro" aria-hidden="true"><canvas id="introcv"></canvas><div id="intropres"><b>DJI</b><span>presents</span></div><div id="introcap" class="cap"></div><span class="skip">Klik om over te slaan</span></div>')
 icss=""" #intro{display:none}
 html.intro-on{overflow:hidden}
+html.intro-on nav{z-index:210;animation:navin 1.1s cubic-bezier(.2,.8,.2,1) .5s both}
+html.intro-on #snow{z-index:205;opacity:.75}
+@keyframes navin{from{opacity:0;transform:translateY(-100%)}}
 html.intro-on #intro{font-family:Inter,"Helvetica Neue",system-ui,sans-serif;font-feature-settings:"ss01","cv11";display:block;position:fixed;inset:0;z-index:200;background:rgba(0,0,0,var(--bg,1));cursor:pointer}
 #introcv{position:absolute;inset:0;width:100%;height:100%;display:block;background:#000}
 #intropres b{background:linear-gradient(105deg,#d9d9dc 0%,#d9d9dc 40%,#fff 47%,#fff 50%,#d9d9dc 57%,#d9d9dc 100%);background-size:300% 100%;background-position:var(--g,130%) 0;-webkit-background-clip:text;background-clip:text;color:transparent}

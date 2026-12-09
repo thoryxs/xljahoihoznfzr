@@ -30,7 +30,7 @@
     try{R=new T.WebGLRenderer({canvas:cv,antialias:false,powerPreference:"high-performance"})}catch(e){return skip()}
     if(!R||!R.getContext())return skip();
     const DPR=Math.min(devicePixelRatio||1,2);R.setPixelRatio(DPR);R.outputEncoding=T.LinearEncoding;R.toneMapping=T.NoToneMapping;R.physicallyCorrectLights=true;R.setClearColor(0,1);
-    const S=new T.Scene(),C=new T.PerspectiveCamera(28,1,.1,300);
+    const S=new T.Scene(),C=new T.PerspectiveCamera(28,1,1,300);
     // studio-omgeving: zwart met softboxen (productfotografie) -> strakke reflecties en randlicht
     {const e=new T.Scene();e.add(new T.Mesh(new T.BoxGeometry(40,40,40),new T.MeshBasicMaterial({color:0x000000,side:T.BackSide})));
       // softboxen met zachte afval naar de randen -> reflecties met verloop i.p.v. egale grijze vlakken

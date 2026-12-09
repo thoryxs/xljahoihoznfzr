@@ -91,7 +91,7 @@ window.A6P2=function(T,R){
     // zwarte maskerrand onder het glas + heel zachte glans op het actieve vlak (geen tekening)
     G.add(decal(w-.02,h-.02,(g,W,Hh)=>{g.clearRect(0,0,W,Hh);const b=W*(front?.055:.035);g.fillStyle="rgba(14,15,18,.95)";g.beginPath();g.rect(0,0,W,Hh);g.rect(b,b*(front?1:1.1),W-2*b,Hh-2*b*(front?1:1.1));g.fill("evenodd");
       const gr=g.createLinearGradient(0,0,W*.6,Hh);gr.addColorStop(0,"rgba(40,48,62,.22)");gr.addColorStop(.5,"rgba(10,12,16,0)");g.fillStyle=gr;g.fillRect(b,b,W-2*b,Hh-2*b);
-      g.fillStyle="rgba(60,62,70,.6)";g.beginPath();g.arc(W/2,b*.5,b*.16,0,7);g.fill()},.0762,{roughness:.1,clearcoat:1}));
+      g.fillStyle="rgba(60,62,70,.6)";g.beginPath();g.arc(W/2,b*.5,b*.16,0,7);g.fill()},.081,{roughness:.1,clearcoat:1}));
     // achterkant: geborstelde metalen afschermplaat met uitsparingen en schroeflipjes
     const shM=new T.MeshPhysicalMaterial({color:0xb9bcc2,metalness:1,roughness:.32,roughnessMap:null});
     const shield=plate(w-.25,h-.25,.03,Math.max(.05,r-.1),shM,.008);shield.position.z=-.07;G.add(shield);

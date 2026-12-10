@@ -186,9 +186,9 @@ vec3 sdPert(vec3 sp,vec3 sn,vec2 dh,float fd){vec3 sx=dFdx(sp),sy=dFdy(sp),r1=cr
     L[6].add(lathe([[1.2,-.5],[1.62,-.5],[1.62,-.05],[1.58,0],[1.2,0]],SH));
     for(let i=0;i<6;i++)L[6].add(lathe([[1.62,-.46+i*.07],[1.648,-.445+i*.07],[1.62,-.43+i*.07]],SH,96));
     L[6].add(lathe([[1.0,-.02],[1.2,-.02],[1.2,.03],[1.0,.03]],dk));
-    const hs=RB(2.7,2.7,.55,.14,sand(1),5);hs.position.z=-.78;L[6].add(hs);
+    
     const hring=lathe([[1.22,0],[1.32,0],[1.32,.03],[1.22,.03]],M.alu(),96);hring.position.z=-.5;L[6].add(hring);
-    [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(([sx,sy])=>{const s=new T.Mesh(new T.CylinderGeometry(.075,.075,.03,24),M.chrome());s.rotation.x=Math.PI/2;s.position.set(sx*1.13,sy*1.13,-.49);L[6].add(s);const sl=RB(.11,.02,.012,.005,dk,1);sl.position.set(sx*1.13,sy*1.13,-.472);sl.rotation.z=.6;L[6].add(sl)});
+    
 
     // 5: IR-filter: blauw gecoat vierkant glas in een zwart kader
     L[5].add(at(new T.Mesh(frameGeo(1.5,1.5,.08,1.24,1.24,.04,.05,.008),dk),V3(0,0,-.025)));

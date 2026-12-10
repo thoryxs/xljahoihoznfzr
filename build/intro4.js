@@ -58,27 +58,20 @@
     const hasRA=!!(T.RectAreaLightUniformsLib&&T.RectAreaLight);if(hasRA)T.RectAreaLightUniformsLib.init();
     const strip=hasRA?new T.RectAreaLight(0xf3f6ff,0,1.5,10):null;if(strip)S.add(strip);
     // studio-achtergrond: zachte lichtvlek achter het onderdeel (diepte + scheiding van het zwart)
-    const bgc=document.createElement("canvas");bgc.width=bgc.height=256;{const x=bgc.getContext("2d"),gr=x.createRadialGradient(128,128,0,128,128,128);gr.addColorStop(0,"rgba(255,255,255,1)");gr.addColorStop(.2,"rgba(255,255,255,.7)");gr.addColorStop(.5,"rgba(255,255,255,.22)");gr.addColorStop(.78,"rgba(255,255,255,.05)");gr.addColorStop(1,"rgba(255,255,255,0)");x.fillStyle=gr;x.fillRect(0,0,256,256)}
+    const bgc=document.createElement("canvas");bgc.width=bgc.height=256;{const x=bgc.getContext("2d"),id=x.createImageData(256,256),d=id.data;for(let j=0;j<256;j++)for(let i=0;i<256;i++){const dx=(i-127.5)/128,dy=(j-127.5)/128,r2=dx*dx+dy*dy,v=Math.exp(-r2*4.5)*(1-Math.min(1,r2))*255+(Math.random()-.5)*2.2,o=(j*256+i)*4;d[o]=d[o+1]=d[o+2]=255;d[o+3]=Math.max(0,Math.min(255,Math.round(v)))}x.putImageData(id,0,0)}
     const bgl=new T.Mesh(new T.PlaneGeometry(1,1),new T.MeshBasicMaterial({map:new T.CanvasTexture(bgc),color:0x000000,transparent:true,blending:T.AdditiveBlending,depthWrite:false,fog:false}));bgl.position.z=-14;bgl.scale.set(19,15,1);bgl.renderOrder=-1;S.add(bgl);
     // stofdeeltjes voor diepte
     {const n=14000,g=new T.BufferGeometry(),p=new Float32Array(n*3);for(let i=0;i<n;i++){p[i*3]=(Math.random()-.5)*40;p[i*3+1]=(Math.random()-.5)*28;p[i*3+2]=30-Math.random()*(5*DZ+60)}g.setAttribute("position",new T.BufferAttribute(p,3));
       const sc=document.createElement("canvas");sc.width=sc.height=64;const x=sc.getContext("2d"),gr=x.createRadialGradient(32,32,0,32,32,32);gr.addColorStop(0,"rgba(255,235,215,.9)");gr.addColorStop(1,"rgba(255,235,215,0)");x.fillStyle=gr;x.fillRect(0,0,64,64);
       const dust=new T.Points(g,new T.PointsMaterial({map:new T.CanvasTexture(sc),size:.06,transparent:true,opacity:.2,depthWrite:false,blending:T.AdditiveBlending}));S.add(dust);S.userData.dust=dust}
 
-    // bokeh: grote, wazige lichtbolletjes dicht bij de camera (onscherpe voorgrond)
-    {const n=260,g=new T.BufferGeometry(),p=new Float32Array(n*3),c=new Float32Array(n*3);for(let i=0;i<n;i++){const sd=Math.random()<.5?-1:1;p[i*3]=sd*(2.5+Math.random()*7);p[i*3+1]=(Math.random()-.4)*7;p[i*3+2]=25-Math.random()*(5*DZ+30);const w=Math.random();c[i*3]=.6+.4*w;c[i*3+1]=.7+.15*w;c[i*3+2]=1-.3*w}
-      g.setAttribute("position",new T.BufferAttribute(p,3));g.setAttribute("color",new T.BufferAttribute(c,3));
-      const bc=document.createElement("canvas");bc.width=bc.height=128;const x=bc.getContext("2d"),gr=x.createRadialGradient(64,64,0,64,64,62);gr.addColorStop(0,"rgba(255,255,255,.55)");gr.addColorStop(.72,"rgba(255,255,255,.42)");gr.addColorStop(.86,"rgba(255,255,255,.7)");gr.addColorStop(1,"rgba(255,255,255,0)");x.fillStyle=gr;x.fillRect(0,0,128,128);
-      const bk=new T.Points(g,new T.PointsMaterial({map:new T.CanvasTexture(bc),size:.9,vertexColors:true,transparent:true,opacity:.07,depthWrite:false,blending:T.AdditiveBlending,fog:false}));S.add(bk);S.userData.bokeh=bk}
     // lichtbundels (zoals licht door stof in een donkere studio) + zachte nevel over de grond
-    const beamC=document.createElement("canvas");beamC.width=128;beamC.height=512;{const x=beamC.getContext("2d");for(let i=0;i<128;i++){const d=Math.abs(i-64)/64,a=Math.pow(1-d,2.2);const g=x.createLinearGradient(0,0,0,512);g.addColorStop(0,`rgba(255,255,255,${a})`);g.addColorStop(.55,`rgba(255,255,255,${a*.35})`);g.addColorStop(1,"rgba(255,255,255,0)");x.fillStyle=g;x.fillRect(i,0,1,512)}
+    const beamC=document.createElement("canvas");beamC.width=128;beamC.height=512;{const x=beamC.getContext("2d");for(let i=0;i<128;i++){const d=Math.abs(i-64)/64,a=Math.pow(1-d,2.2);const g=x.createLinearGradient(0,0,0,512);g.addColorStop(0,"rgba(255,255,255,0)");g.addColorStop(.18,`rgba(255,255,255,${a})`);g.addColorStop(.6,`rgba(255,255,255,${a*.3})`);g.addColorStop(1,"rgba(255,255,255,0)");x.fillStyle=g;x.fillRect(i,0,1,512)}
       x.globalCompositeOperation="destination-out";for(let i=0;i<60;i++){x.fillStyle=`rgba(0,0,0,${Math.random()*.35})`;x.fillRect(Math.random()*128,0,1+Math.random()*3,512)}}
     const beamT=new T.CanvasTexture(beamC),BEAM=[];for(let i=0;i<3;i++){const m=new T.Mesh(new T.PlaneGeometry(1,1),new T.MeshBasicMaterial({map:beamT,color:0x000000,transparent:true,blending:T.AdditiveBlending,depthWrite:false,fog:false,side:T.DoubleSide}));m.visible=false;S.add(m);BEAM.push(m)}
-    const mistC=document.createElement("canvas");mistC.width=mistC.height=256;{const x=mistC.getContext("2d");for(let i=0;i<40;i++){const cx=40+Math.random()*176,cy=60+Math.random()*136,r=30+Math.random()*60,g=x.createRadialGradient(cx,cy,0,cx,cy,r);g.addColorStop(0,"rgba(255,255,255,.12)");g.addColorStop(1,"rgba(255,255,255,0)");x.fillStyle=g;x.fillRect(0,0,256,256)}}
-    const MIST=[];for(let i=0;i<7;i++){const m=new T.Mesh(new T.PlaneGeometry(1,1),new T.MeshBasicMaterial({map:new T.CanvasTexture(mistC),color:0x000000,transparent:true,blending:T.AdditiveBlending,depthWrite:false,fog:false}));m.visible=false;m.userData={ph:Math.random()*6.28,ox:(Math.random()-.5)*12,oy:-1.8-Math.random()*1.4,oz:-2-Math.random()*6,s:7+Math.random()*7};S.add(m);MIST.push(m)}
     // post: render (MSAA) -> bloom -> grade (ACES, sRGB, vignet, korrel)
     const W0=innerWidth,H0=innerHeight;
-    const rt=(!window.__nomsaa&&DPR<1.5&&R.capabilities.isWebGL2&&T.WebGLMultisampleRenderTarget)?new T.WebGLMultisampleRenderTarget(W0*DPR,H0*DPR,{format:T.RGBAFormat,type:T.HalfFloatType}):undefined;if(rt)rt.samples=4;
+    const rt=(!window.__nomsaa&&DPR<1.5&&R.capabilities.isWebGL2&&T.WebGLMultisampleRenderTarget)?new T.WebGLMultisampleRenderTarget(W0*DPR,H0*DPR,{format:T.RGBAFormat,type:T.HalfFloatType}):new T.WebGLRenderTarget(W0*DPR,H0*DPR,{format:T.RGBAFormat,type:T.HalfFloatType});if(rt.isWebGLMultisampleRenderTarget)rt.samples=4;
     const comp=new T.EffectComposer(R,rt);comp.addPass(new T.RenderPass(S,C));comp.addPass(new T.ShaderPass({uniforms:{tDiffuse:{value:null}},vertexShader:"varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",fragmentShader:"uniform sampler2D tDiffuse;varying vec2 v;void main(){vec4 c=texture2D(tDiffuse,v);if(!(c.r>=0.)||!(c.g>=0.)||!(c.b>=0.))c=vec4(0.);gl_FragColor=vec4(min(c.rgb,vec3(6.)),1.);}"}));
     const bloom=new T.UnrealBloomPass(new T.Vector2(W0,H0),.18,.4,1.1);comp.addPass(bloom);if(window.__nobloom)bloom.enabled=false;
     const grade=new T.ShaderPass({uniforms:{tDiffuse:{value:null},uT:{value:0},uFade:{value:1},uBar:{value:0}},vertexShader:"varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
@@ -89,7 +82,7 @@
         vec2 px=vec2(dFdx(v.x),dFdy(v.y));vec3 bl=(texture2D(tDiffuse,v+vec2(px.x,0.)).rgb+texture2D(tDiffuse,v-vec2(px.x,0.)).rgb+texture2D(tDiffuse,v+vec2(0.,px.y)).rgb+texture2D(tDiffuse,v-vec2(0.,px.y)).rgb)*.25;c+=(c-bl)*.45;
         vec3 st=vec3(0.);for(int i=1;i<=10;i++){float f=float(i),w=exp(-f*.3);vec2 q=vec2(f*.0045,0.);st+=(max(texture2D(tDiffuse,v+q).rgb-2.2,0.)+max(texture2D(tDiffuse,v-q).rgb-2.2,0.))*w;}
         c+=st*vec3(.35,.55,1.)*.12;
-        c=aces(c*.85);c=pow(c,vec3(1./2.2));c*=1.-smoothstep(.12,.8,k)*.62;c+=(h(v*1800.+fract(uT*7.))-.5)*.008;c*=step(uBar,v.y)*step(v.y,1.-uBar);gl_FragColor=vec4(c*uFade,1.);}`});
+        c=aces(c*.85);c=pow(c,vec3(1./2.2));c*=1.-smoothstep(.12,.8,k)*.62;c+=(h(v*1800.+fract(uT*7.))-.5)*.014;c*=step(uBar,v.y)*step(v.y,1.-uBar);gl_FragColor=vec4(c*uFade,1.);}`});
     comp.addPass(grade);
 
     const P=A6P2(T,R);
@@ -171,12 +164,12 @@
     const camBare=P.camera({bare:true}),ANC=camBare.userData.anchors,fz=3.31/2;
     const lensM=P.lens();lensM.userData.aperture(.35);
     const CF=[
-      {sz:3.1,n:1900,cs:.055,rel:[0,0,0],relP:[0,0,0],sc:1,scP:.8,rot:[.08,-.55,0],spin:.35,sh1:[-.6,-.12,9.5],sh2:[.55,.5,9],rev:{o:[.5,.5,0],s:[.3,.3,1],n:.2,f:2.2},peel:[0,0,1]},
-      {sz:2.9,n:1800,cs:.05,rel:[0,0,0],relP:[0,0,0],sc:1,scP:.8,rot:[-.12,-.5,0],spin:.3,sh1:[.55,-.1,9],sh2:[-.4,.6,8.5],rev:{o:[.5,.5,0],s:[.25,.25,1],n:.15,f:2.6},peel:[0,0,1]},
+      {sz:3.1,n:1900,cs:.055,rel:[0,0,0],relP:[0,0,0],sc:1,scP:.8,rot:[.08,-.55,0],spin:.9,sh1:[-.6,-.12,9.5],sh2:[.55,.5,9],rev:{o:[.5,.5,0],s:[.3,.3,1],n:.2,f:2.2},peel:[0,0,1]},
+      {sz:2.9,n:1800,cs:.05,rel:[0,0,0],relP:[0,0,0],sc:1,scP:.8,rot:[-.12,-.5,0],spin:.8,sh1:[.55,-.1,9],sh2:[-.4,.6,8.5],rev:{o:[.5,.5,0],s:[.25,.25,1],n:.15,f:2.6},peel:[0,0,1]},
       {sz:2.8,n:1800,cs:.06,rel:[0,0,0],relP:[0,0,0],sc:1,scP:.8,rot:[-.06,-.4,1.5708],spin:.1,sh1:[-.65,.05,9.5],sh2:[.5,.55,9],rev:{o:[.5,.5,.5],s:[1,1,1],n:.22,f:2.0},peel:[0,.4,.7]},
       {sz:3.0,n:1400,cs:.055,rel:[.35,.25,-.7],relP:[.05,.45,-.6],sc:1,scP:.72,rot:[.05,-.4,0],spin:.22,sh1:[-.6,-.08,11.5],sh2:[2.6,.38,11],rev:{o:[.5,.5,0],s:[.25,.25,1],n:.18,f:2.2},peel:[0,0,1]},
       {sz:1.5,n:1000,cs:.045,rel:[-1.15,-.75,1.3],relP:[-.55,-1.0,1.1],sc:1,scP:.75,rot:[.04,-.25,0],spin:.22,sh1:[-.6,-.08,11.5],sh2:[2.6,.38,11],rev:{o:[.5,.5,0],s:[.25,.25,1],n:.12,f:3},peel:[0,0,1]},
-      {sz:2.15,n:1300,cs:.045,rel:[0,0,0],relP:[0,0,0],sc:1,scP:.85,rot:[.18,-.45,.12],spin:.4,sh1:[.6,-.05,8],sh2:[-.45,.55,7.5],rev:{o:[.5,.5,0],s:[.3,.3,1],n:.12,f:3.5},peel:[0,0,1]}];
+      {sz:2.15,n:1300,cs:.045,rel:[0,0,0],relP:[0,0,0],sc:1,scP:.85,rot:[.18,-.45,.12],spin:.9,sh1:[.6,-.05,8],sh2:[-.45,.55,7.5],rev:{o:[.5,.5,0],s:[.3,.3,1],n:.12,f:3.5},peel:[0,0,1]}];
     CF.forEach((c,i)=>{if(i!==5)c.noex=1});
     const IT=[lensM,P.sensor(),P.battery(),P.screen(5.7,3.3,.06),P.screen(2.5,2.6,.06,true),P.sd()].map((m,i)=>mkItem(m,CF[i]));
     const SLOT=[0,1,2,3,3,4],SLI=[0,1,2,3,5];
@@ -224,8 +217,8 @@
     let FFr=[1e9,-1e9];BODY.tg.forEach(g=>{const v=fld(FF,g.p);FFr[0]=Math.min(FFr[0],v);FFr[1]=Math.max(FFr[1],v)});FFr=[FFr[0]-.05,FFr[1]+.05];const HF=FFr[1]-FFr[0];
 
     // ---- kubusjes ----
-    const NC=9400,cg=new T.BufferGeometry();cg.setAttribute("position",new T.Float32BufferAttribute([0,.95,0,-.82,-.47,0,.82,-.47,0],3));cg.setAttribute("normal",new T.Float32BufferAttribute([0,0,1,0,0,1,0,0,1],3));
-    const cubes=new T.InstancedMesh(cg,new T.MeshStandardMaterial({color:0xffffff,metalness:.75,roughness:.2,side:T.DoubleSide,envMapIntensity:1.3}),NC);
+    const NC=9400,cg=new T.RoundedBoxGeometry(1,1,1,1,.16);
+    const cubes=new T.InstancedMesh(cg,new T.MeshStandardMaterial({color:0xffffff,metalness:.55,roughness:.3}),NC);
     cubes.instanceMatrix.setUsage(T.DynamicDrawUsage);cubes.frustumCulled=false;S.add(cubes);
     const ccol=new Float32Array(NC*3);cubes.instanceColor=new T.InstancedBufferAttribute(ccol,3);cubes.instanceColor.setUsage(T.DynamicDrawUsage);
     const NCR=OFF,CR=[];for(let i=0;i<NCR;i++)CR.push({r:rnd(),r2:rnd(),r3:rnd(),r4:rnd(),r5:rnd(),q:new T.Quaternion().setFromEuler(new T.Euler(rnd()*6,rnd()*6,rnd()*6))});
@@ -361,10 +354,13 @@
     const spiral=(c,u,P,L)=>{const x=cl((u-1.0)/4.6);if(x<=0||x>=1)return;const th=-6.283*sm5(x),h=-1.5*Math.sin(6.283*x)*Math.sin(Math.PI*x),cs=Math.cos(th),sn=Math.sin(th);
       for(const V of [P,L]){const dx=V.x-c.x,dz=V.z-c.z;V.x=c.x+dx*cs-dz*sn;V.z=c.z+dx*sn+dz*cs}
       const d=Math.hypot(P.x-c.x,P.z-c.z),dl=P.distanceTo(L);P.y+=h;L.y+=h*(1-dl/Math.max(d,1))};
+    // traag rondcirkelen rond het onderdeel tijdens zijn moment (begint en eindigt op het gewone pad, dus naadloos)
+    const arc=(c,u,E,sd,P,L)=>{const x=cl((u-1.2)/(E-1.2));if(x<=0||x>=1)return;const th=sd*.55*Math.sin(Math.PI*x)*(x<.5?1:1)-sd*.0,b=Math.sin(Math.PI*x),cs=Math.cos(th*b),sn=Math.sin(th*b);
+      for(const V of [P,L]){const dx=V.x-c.x,dz=V.z-c.z;V.x=c.x+dx*cs-dz*sn;V.z=c.z+dx*sn+dz*cs}P.y+=.9*Math.sin(Math.PI*x)*Math.sin(Math.PI*x*.5+.3)};
     const TRW=.62,P0=new T.Vector3(),L0=new T.Vector3(),P1=new T.Vector3(),L1=new T.Vector3(),sA0=new T.Spherical(),sB0=new T.Spherical(),SHOTS=[];
     {const tc=new T.Vector3();
       for(let k=0;k<5;k++){const s=SL[k],a=A[k],sc=()=>slotC(k,tc);
-        SHOTS.push({a:k?a:-99,sw:false,f:(t,P,L)=>{sc();const D=HD(),u=t-a,zs=tc.z+DZ+D-.6,zh=tc.z+D+.8;camPath(u<s.TV?zs+(zh-zs)*eio(u/s.TV):zh-1.4*cl((u-s.TV)/s.H,0,1.4),t,P,L);if(k===2)spiral(tc,u,P,L)}})}
+        SHOTS.push({a:k?a:-99,sw:false,f:(t,P,L)=>{sc();const D=HD(),u=t-a,zs=tc.z+DZ+D-.6,zh=tc.z+D+.8;camPath(u<s.TV?zs+(zh-zs)*eio(u/s.TV):zh-1.4*cl((u-s.TV)/s.H,0,1.4),t,P,L);if(k===2)spiral(tc,u,P,L);else arc(tc,u,s.E,SIDE[k],P,L)}})}
       SHOTS.push({a:F0,sw:false,f:(t,P,L)=>{const tau=t-F0,D=HD(),zs=-4*DZ+D-.6,ze=fcc.z+D+9;camPath(zs+(ze-zs)*eio(tau/(FT1-F0+.4)),t,P,L);
         const a1=eio(tau/1.6);if(a1<1){P.lerp(v3a.copy(LFw).addScaledVector(fnw,11),a1);L.lerp(LFw,a1);return}
         const d=tau<2.8?11-8.2*eio((tau-1.6)/1.2):2.8-.2*eio((tau-2.8)/.5);P.copy(LFw).addScaledVector(fnw,d);L.copy(LFw);
@@ -411,7 +407,7 @@
           sA0.radius=Math.exp(Math.log(sA0.radius)*(1-w)+Math.log(sB0.radius)*w);sA0.phi+=(sB0.phi-sA0.phi)*w;sA0.theta+=dt*w;P0.setFromSpherical(sA0).add(L0)}
         C.position.copy(P0);C.lookAt(L0);
         C.rotateZ(Math.sin(t*.2)*.01)}
-      S.userData.dust.position.x=Math.sin(t*.05)*.8;S.userData.bokeh.position.y=Math.sin(t*.08)*.4;S.userData.dust.position.y=Math.sin(t*.1)*.3;
+      S.userData.dust.position.x=Math.sin(t*.05)*.8;S.userData.dust.position.y=Math.sin(t*.1)*.3;
       let ci=0;
       const fin=t>=F0-.05;
       // behuizing (finale)
@@ -466,9 +462,8 @@
         if(strip){strip.intensity=si*8;strip.position.set(cc.x-6.5+13*sxx,cc.y+2.4,cc.z+7.5);strip.lookAt(cc);strip.rotateZ(.25)}
         let bi=0;for(let k=0;k<5;k++){const u=t-A[k],E=SL[k].E;if(u>-.5&&u<E+.6){bi=Math.max(bi,ss(.5,2.6,u)*(1-ss(E-.2,E+.6,u)));slotC(k,cc2)}}
         if(fin){bi=Math.max(bi,ss(F0,FR,t)*(1-ss(OUT0-.2,OUT0+1,t))*1.25);cc2.copy(fcc)}
-        for(let j=0;j<3;j++){const m=BEAM[j];m.visible=bi>.003;if(m.visible){const sx=(j-1)*2.6+Math.sin(t*.2+j)*.4,a=bi*(j===1?.16:.1)*(.8+.2*Math.sin(t*.7+j*2));m.material.color.setRGB(a*.85,a*.92,a);m.position.set(cc2.x+sx,cc2.y+4.5,cc2.z-3.5);m.quaternion.copy(C.quaternion);m.rotateZ((j-1)*.32+.12);m.scale.set(2.6+j%2,16,1)}}
-        MIST.forEach((m,j)=>{m.visible=bi>.003;if(m.visible){const u2=m.userData,a=bi*.045;m.material.color.setRGB(a*.8,a*.85,a);m.position.set(cc2.x+u2.ox+Math.sin(t*.15+u2.ph)*1.5,cc2.y+u2.oy,cc2.z+u2.oz);m.quaternion.copy(C.quaternion);m.scale.set(u2.s*1.8,u2.s*.6,1)}});
-        bgl.visible=bi>.003;if(bgl.visible){bgl.material.color.setRGB(.03*bi,.032*bi,.038*bi);nn.subVectors(cc2,C.position).normalize();bgl.position.copy(cc2).addScaledVector(nn,14);bgl.quaternion.copy(C.quaternion)}
+        for(let j=0;j<3;j++){const m=BEAM[j];m.visible=false;continue;if(m.visible){const sx=(j-1)*2.6+Math.sin(t*.2+j)*.4,a=bi*(j===1?.045:.025)*(.8+.2*Math.sin(t*.7+j*2));m.material.color.setRGB(a*.85,a*.92,a);m.position.set(cc2.x+sx,cc2.y+4.5,cc2.z-3.5);m.quaternion.copy(C.quaternion);m.rotateZ((j-1)*.32+.12);m.scale.set(1.4+j%2*.5,16,1)}}
+        bgl.visible=bi>.003;if(bgl.visible){bgl.material.color.setRGB(.022*bi,.024*bi,.029*bi);nn.subVectors(cc2,C.position).normalize();bgl.position.copy(cc2).addScaledVector(nn,14);bgl.quaternion.copy(C.quaternion)}
         const gA=0;
         glint.visible=gA>.01;if(glint.visible){if(t<F0){const L=IT[0];gp.set(0,0,L.zf).applyMatrix4(L.MD)}else gp.set(ANC.lens.p.x,ANC.lens.p.y,ANC.lens.p.z+.62).applyMatrix4(camG.matrixWorld);
           glint.position.copy(gp);glint.scale.set(4*gA,1*gA,1)}}

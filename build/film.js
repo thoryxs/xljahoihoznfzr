@@ -49,6 +49,17 @@ const darken=o=>o.traverse(m=>{if(m.isMesh)[].concat(m.material).forEach(x=>{if(
 darken(body);body.traverse(m=>{if(m.isMesh)[].concat(m.material).forEach(x=>{if(x.color&&!x.transparent){const h=x.color.getHSL({});if(x.map&&h.s<.3)x.color.multiplyScalar(.3);else if(!x.map&&h.s<.25&&h.l>.03&&h.l<.5)x.color.multiplyScalar(.17);if(x.clearcoat!==undefined){x.clearcoat=Math.max(x.clearcoat,.35);x.clearcoatRoughness=.28}}})});
 const clip=new T.Plane(V(0,0,-1),0);body.traverse(m=>{if(m.isMesh){const arr=[].concat(m.material).map(x=>{const y=x.clone();y.clippingPlanes=[clip];return y});m.material=Array.isArray(m.material)?arr:arr[0]}});
 const rig=new T.Group();rig.add(body);S.add(rig);
+// behuizing bouwt op uit 'pixels': kolommen groeien ongelijk van onder naar boven (skyline), met oplichtende blokjes aan de bovenrand
+const bbB=new T.Box3().setFromObject(body),PX={uInv:{value:new T.Matrix4()},uLev:{value:99},uCell:{value:.26},uJag:{value:2.2},uGC:{value:new T.Color(.42,.62,1).multiplyScalar(3.2)},uY0:{value:bbB.min.y},uY1:{value:bbB.max.y}};
+body.traverse(m=>{if(m.isMesh)[].concat(m.material).forEach(x=>{x.onBeforeCompile=sh=>{Object.assign(sh.uniforms,PX);
+  sh.vertexShader=sh.vertexShader.replace('void main() {','varying vec3 vBW;\nvoid main() {').replace('#include <project_vertex>','#include <project_vertex>\nvBW=(modelMatrix*vec4(transformed,1.)).xyz;');
+  sh.fragmentShader=sh.fragmentShader.replace('void main() {',`varying vec3 vBW;uniform mat4 uInv;uniform float uLev,uCell,uJag,uY0,uY1;uniform vec3 uGC;
+float h21(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}float h31(vec3 p){return fract(sin(dot(p,vec3(127.1,311.7,74.7)))*43758.5453);}
+void main() {
+  vec3 pp=(uInv*vec4(vBW,1.)).xyz;vec2 ce=floor(pp.xz/uCell);
+  float jag=(h21(ce)*.65+.35*h21(floor(ce/3.)+7.))*uJag;float th=uY0+uLev*(uY1-uY0+uJag+.2)-jag;
+  if(pp.y>th)discard;float by=floor(pp.y/uCell);float d=th-pp.y;
+  vec3 fq=fract(pp/uCell);float gr=step(.08,fq.x)*step(fq.x,.92)*step(.08,fq.y)*step(fq.y,.92)*step(.08,fq.z)*step(fq.z,.92);float gB=(1.-step(uCell*2.,d))*step(.62,h31(vec3(ce,by+floor(uLev*30.))))*(.45+.55*gr)*(1.-d/(uCell*2.))+.6*(1.-smoothstep(0.,uCell*.3,d));gB*=step(uLev,.999);`).replace('gl_FragColor = vec4( outgoingLight, diffuseColor.a );','outgoingLight+=uGC*gB;\ngl_FragColor = vec4( outgoingLight, diffuseColor.a );')}})});
 const FP=[{k:"lens",o:P.lens(),p:ANC.lens.p,r:ANC.lens.r,s:ANC.lens.s,z:4.2},{k:"front",o:P.screen(2.5,2.6,.06,true),p:V(-2.05,.55,fz),r:new T.Euler(0,0,0),s:1,z:3.0},
   {k:"sensor",o:P.sensor(),p:ANC.sensor.p,r:ANC.sensor.r,s:ANC.sensor.s,z:1.6},{k:"battery",o:P.battery(),p:ANC.battery.p,r:ANC.battery.r,s:ANC.battery.s,z:-.6},
   {k:"sd",o:P.sd(),p:ANC.sd.p,r:ANC.sd.r,s:ANC.sd.s,z:-2.2},{k:"screen",o:P.screen(5.7,3.3,.06),p:V(0,.15,-fz),r:new T.Euler(0,Math.PI,0),s:1,z:-3.8}];
@@ -137,7 +148,7 @@ function fin(u,t){rig.visible=true;rig.position.set(0,2.36,0);
   FP.forEach((f,i)=>{const j=SN.indexOf(i),ts=3.6+j*.42,x=(u-ts)/.5,e=x<=0?0:x>=1?1:1-Math.pow(1-x,4),spread=(1-e)*1.0,o=f.o;
     o.position.copy(f.p);o.position.z+=f.z*spread;o.position.y+=Math.sin(u*.9+i*1.3)*.08*(1-e);
     q1.setFromEuler(f.r);e1.set(.14*(1-e)*Math.sin(i*2.1+u*.3),.2*(1-e)*Math.cos(i*1.7+u*.25),0);o.quaternion.copy(q1).multiply(new T.Quaternion().setFromEuler(e1));o.scale.setScalar(f.s);
-    o.visible=!(o.userData.inside&&u>6.2+.3&&!(window.__spin!=null&&f.k==="screen"));
+    o.visible=!(o.userData.inside&&u>7.3&&!(window.__spin!=null&&f.k==="screen"));
     // spoor: dunne lichtstreep tijdens het inschuiven
     const m=TR[i];if(x>0&&x<1.6){const a=x<1?Math.sin(Math.PI*x)*.9:0;v1.copy(f.p);v1.z+=f.z*1.0;v1.applyMatrix4(rig.matrixWorld);v2.copy(o.position).applyMatrix4(rig.matrixWorld);
       m.visible=a>0;if(m.visible){nn.subVectors(v2,v1);const L=nn.length();m.position.addVectors(v1,v2).multiplyScalar(.5);m.scale.set(L+.4,.05,1);nn.normalize();
@@ -145,8 +156,8 @@ function fin(u,t){rig.visible=true;rig.position.set(0,2.36,0);
     if(x>=1)lastSnap=Math.max(lastSnap,ts+.5)});
   scr(SC.ffr,u,1,-9,0);scr(SC.fbig,u,1,-9,0);FP[0].o.userData.aperture(.35+.6*ss(8.2,8.7,u)*(1-ss(9.6,10.2,u)));
   // behuizing: lichtscan van achter naar voor
-  const sx=(u-6.0)/1.1,bz=-fz-.2+(fz*2+.6)*eio(sx);clip.normal.set(0,0,-1).transformDirection(rig.matrixWorld);v1.set(0,0,bz).applyMatrix4(rig.matrixWorld);clip.setFromNormalAndCoplanarPoint(clip.normal,v1);
-  body.visible=sx>0;if(sx>0&&sx<1.15){scanM.visible=true;scanM.position.copy(v1);scanM.quaternion.setFromRotationMatrix(rig.matrixWorld);scanM.scale.set(9.5,6.2,1);
+  const sx=-1,bz=0;clip.set(V(0,1,0),1e4);const lev=window.__spin!=null?1:cl((u-4.7)/2.7);PX.uLev.value=lev<1?Math.pow(lev,1.15):1.5;PX.uInv.value.copy(rig.matrixWorld).invert();v1.copy(ctr);
+  body.visible=u>4.7||window.__spin!=null;if(sx>0&&sx<1.15){scanM.visible=true;scanM.position.copy(v1);scanM.quaternion.setFromRotationMatrix(rig.matrixWorld);scanM.scale.set(9.5,6.2,1);
     // vlak loodrecht op de as: textuur loopt in x -> draai zodat het vlak de doorsnede is
     const a=Math.sin(Math.PI*cl(sx/1.15));scanM.material.color.setRGB(.06*a,.09*a,.16*a)}
   glow(GL[0],v1,7,.5*Math.sin(Math.PI*cl(sx/1.1))*(sx>0?1:0),2.5);

@@ -218,7 +218,7 @@ module(1.3,1.0,.7,4);module(1.8,1.2,1.2,8);module(1.5,1.5,1.7,0);
   proto("tant",.4,.24,.16,[[[[RBX(.3,.14,.2,.02),M4(0,.08,0)]],new T.MeshStandardMaterial({color:0x14110c,roughness:.5})],[[[new T.BoxGeometry(.05,.142,.202),M4(.1,.08,0)]],M.white],[[[new T.BoxGeometry(.06,.03,.15),M4(.17,.015,0)],[new T.BoxGeometry(.06,.03,.15),M4(-.17,.015,0)]],M.tin]],[1,.6,.3])}
 // --- plaatsen: raster met bezetting; hoog en zwaar verder van de baan, laag en fijn er vlak naast ---
 function dPath(x,z){let m=1e9;for(let i=0;i<WP.length-1;i++){const a=WP[i],b=WP[i+1],abx=b.x-a.x,abz=b.y-a.y,t=Math.max(0,Math.min(1,((x-a.x)*abx+(z-a.y)*abz)/(abx*abx+abz*abz))),dx=a.x+abx*t-x,dz=a.y+abz*t-z;m=Math.min(m,dx*dx+dz*dz)}return Math.sqrt(m)}
-function ok(x,z,r){if(dPath(x,z)<=.55+r||Math.hypot(x,z)<(r>.35?8.5:3.0)+r)return false;if(Math.hypot(x-PF.x,z-PF.z)<13.2+r)return false;for(const st of ST)if(Math.hypot(x-st.pos.x,z-st.pos.z)<2.9+r)return false;return true}
+function ok(x,z,r){if(dPath(x,z)<=.55+r||Math.hypot(x,z)<(r>.35?8.5:3.0)+r)return false;if(Math.hypot(x-PF.x,z-PF.z)<16.2+r)return false;for(const st of ST)if(Math.hypot(x-st.pos.x,z-st.pos.z)<2.9+r)return false;return true}
 const occ=new Set(),ck=(i,j)=>i+","+j,CS=.15,X0=-11,Z0=9,NI=Math.round(22/CS),NJ=Math.round(150/CS);
 const free=(i,j,a,b)=>{if(i<0||j<0||i+a>NI||j+b>NJ)return false;for(let x=0;x<a;x++)for(let y=0;y<b;y++)if(occ.has(ck(i+x,j+y)))return false;return true},take=(i,j,a,b)=>{for(let x=-1;x<=a;x++)for(let y=-1;y<=b;y++)occ.add(ck(i+x,j+y))};
 const AO=[],aoT=ctex(128,128,(g,w,h)=>{const gr=g.createRadialGradient(64,64,8,64,64,64);gr.addColorStop(0,"rgba(0,0,0,.9)");gr.addColorStop(1,"rgba(0,0,0,0)");g.fillStyle=gr;g.fillRect(0,0,w,h)});
@@ -327,74 +327,84 @@ for(const st of ST){const o=st.kind==="screen"?P2.screen(5.7,3.3,.06):P2[st.kind
   // verbindingslijn van het onderdeel naar de hoek van het hologram
   const lg=new T.BufferGeometry().setFromPoints([new T.Vector3(),new T.Vector3(),new T.Vector3()]);st.ln=new T.Line(lg,new T.LineBasicMaterial({color:PAL.gl,transparent:true,opacity:0,blending:T.AdditiveBlending,depthWrite:false}));S.add(st.ln);
   st.tgt=st.pos.clone().lerp(hp.position,.4);st.tgt.y=.85}
-// ===== FINALE: centrale hub; een toren schuift in drie delen omhoog (elk deel draait), kubusjes klimmen omhoog en bouwen de camera bovenop =====
+// ===== FINALE: centrale hub; een ronde toren in drie lagen (zoals een taart) schuift omhoog, elke laag draait;
+// zachte lichtdeeltjes stromen over de vloer naar de toren, klimmen in spiralen langs de zuilen omhoog en vloeien bovenaan samen tot de camera =====
 const floorClip=new T.Plane(new T.Vector3(0,1,0),0);
 const cl2=m=>{const c=m.clone();c.clippingPlanes=[floorClip];return c};
 const glowC=new T.Color(PAL.em).multiplyScalar(2.2);
-const TM={body:cl2(new T.MeshPhysicalMaterial({color:0x101216,metalness:.75,roughness:.38,roughnessMap:brushed,clearcoat:.25,clearcoatRoughness:.4})),anod:cl2(M.anod),alu:cl2(M.alu),tin:cl2(M.tin),
-  epoxy:cl2(M.epoxy),mlcc:cl2(M.mlcc),gold:cl2(M.gold),mod:cl2(modM),rubber:cl2(M.rubber),glow:cl2(new T.MeshBasicMaterial({color:glowC})),dark:cl2(new T.MeshBasicMaterial({color:0x020304})),
-  cu:cl2(new T.MeshStandardMaterial({color:0x7a5038,metalness:1,roughness:.42})),white:cl2(new T.MeshBasicMaterial({color:new T.Color(0xdfeaff).multiplyScalar(1.6)}))};
-const lblM=icTop.map(m=>cl2(m));
-const uiT=[0,1,2].map(k=>ctex(256,192,(g,w,h)=>{g.fillStyle="#020a14";g.fillRect(0,0,w,h);g.strokeStyle="rgba(90,170,255,.9)";g.fillStyle="rgba(90,170,255,.9)";g.lineWidth=2;
-  g.font="14px monospace";g.fillText(["CORE 01","BUS 4K120","PWR 1950"][k],10,20);g.beginPath();g.moveTo(10,150);for(let x=0;x<230;x+=6)g.lineTo(10+x,150-30-Math.sin(x*.05+k)*20-rnd()*18);g.stroke();
-  for(let i=0;i<8;i++)g.fillRect(14+i*28,170,18,-(rnd()*30+6));g.strokeRect(6,30,w-12,h-36)}));
-const uiM=uiT.map(t=>cl2(new T.MeshBasicMaterial({map:t,color:new T.Color(1.5,1.5,1.5)})));
-const cuPipe=TM.cu;
-function tier(w,h,k){const LS=new Map(),add=(m,g,x)=>{if(!LS.has(m))LS.set(m,[]);LS.get(m).push([g,x])};
-  add(TM.body,RBX(w,h,w,.07,3),M4(0,h/2,0));
-  add(TM.alu,RBX(w+.18,.1,w+.18,.035,2),M4(0,h-.05,0));add(TM.anod,RBX(w+.06,.05,w+.06,.02,2),M4(0,h+.02,0));add(TM.alu,RBX(w+.12,.08,w+.12,.03,2),M4(0,.04,0));
-  add(TM.glow,new T.BoxGeometry(w+.03,.022,w+.03),M4(0,h-.16,0));add(TM.glow,new T.BoxGeometry(w+.03,.018,w+.03),M4(0,.13,0));
-  // hoekzuilen met ribben en een lichtlijn
-  for(const[sx,sz]of[[1,1],[1,-1],[-1,1],[-1,-1]]){const cx=sx*(w/2+.02),cz=sz*(w/2+.02);add(TM.tin,RBX(.2,h-.22,.2,.035,2),M4(cx,h/2,cz));
-    for(let y=.25;y<h-.2;y+=.16)add(TM.anod,new T.BoxGeometry(.25,.03,.25),M4(cx,y,cz));add(TM.glow,new T.BoxGeometry(.03,h-.5,.03),M4(cx+sx*.105,h/2,cz+sz*.105))}
-  // gevels: raster van panelen, elk een ander type
-  for(let f=0;f<4;f++){const F=new T.Matrix4().makeRotationY(f*Math.PI/2),P=(u,v,z,ry=0,sx=1,sy=1,sz=1,rx=0)=>new T.Matrix4().multiplyMatrices(F,M4(u,v,w/2+z,ry,sx,sy,sz,rx));
-    const cols=Math.max(2,Math.round((w-.5)/.62)),rows=Math.max(2,Math.round((h-.5)/.56)),pw=(w-.5)/cols,ph=(h-.42)/rows;
-    for(let i=0;i<cols;i++)for(let j=0;j<rows;j++){const u=-w/2+.25+(i+.5)*pw,v=.24+(j+.5)*ph,W=pw*.9,H=ph*.86,r=rnd();
-      if(r<.2){add(TM.anod,new T.BoxGeometry(W,H,.04),P(u,v,.02));const n=Math.floor(W/.065);for(let q=0;q<n;q++)add(TM.alu,new T.BoxGeometry(.016,H*.9,.15),P(u-W/2+.04+q*(W-.08)/(n-1),v,.1))}
-      else if(r<.36){add(TM.tin,new T.BoxGeometry(W,H,.03),P(u,v,.015));add(TM.dark,new T.PlaneGeometry(W*.86,H*.8),P(u,v,.031));const m=Math.floor(H*.8/.055);for(let q=0;q<m;q++)add(TM.anod,new T.BoxGeometry(W*.86,.02,.035),P(u,v-H*.4+.03+q*.055,.04,0,1,1,1,-.55))}
-      else if(r<.54){add(TM.mod,new T.BoxGeometry(W,H,.03),P(u,v,.015));const cw=Math.min(W,H)*.48;add(TM.epoxy,RBX(cw,cw,.05,.01),P(u-W*.12,v+H*.05,.055));add(lblM[(k*7+i*3+j)%lblM.length],new T.PlaneGeometry(cw*.94,cw*.94),P(u-W*.12,v+H*.05,.0805));
-        const np=Math.round(cw/.05);for(let q=0;q<np;q++){const o=-cw/2+.03+q*(cw-.06)/(np-1);add(TM.tin,new T.BoxGeometry(.015,.04,.02),P(u-W*.12+o,v+H*.05+cw/2+.015,.04));add(TM.tin,new T.BoxGeometry(.015,.04,.02),P(u-W*.12+o,v+H*.05-cw/2-.015,.04))}
-        for(let q=0;q<7;q++)add(TM.mlcc,new T.BoxGeometry(.06,.032,.03),P(u+W*.3-rnd()*.08,v-H*.38+q*H*.12,.04));add(TM.glow,new T.BoxGeometry(.025,.025,.02),P(u+W*.38,v+H*.38,.04))}
-      else if(r<.66){add(TM.alu,new T.BoxGeometry(W,H,.025),P(u,v,.0125));const n=2+(rnd()*2|0);for(let q=0;q<n;q++){const y=v-H*.3+q*H*.6/(Math.max(1,n-1));add(TM.tin,RBX(W*.34,H*.16,.07,.025,3),P(u-W*.15,y,.05));add(TM.dark,new T.PlaneGeometry(W*.26,H*.07),P(u-W*.15,y,.0855))}
-        for(let q=0;q<4;q++)add(q%3?TM.glow:TM.white,new T.BoxGeometry(.028,.028,.02),P(u+W*.3,v-H*.3+q*H*.2,.03))}
-      else if(r<.78){add(TM.anod,new T.BoxGeometry(W,H,.03),P(u,v,.015));for(let q=0;q<3;q++){const x=u-W*.28+q*W*.28;add(cuPipe,new T.CylinderGeometry(.034,.034,H*.95,14),P(x,v,.075));for(const y of[v-H*.3,v+H*.3])add(TM.tin,new T.BoxGeometry(.11,.04,.05),P(x,y,.11))}}
-      else if(r<.9){add(TM.alu,new T.BoxGeometry(W,H,.03),P(u,v,.015));for(const[a,b]of[[1,1],[1,-1],[-1,1],[-1,-1]])add(TM.tin,new T.CylinderGeometry(.028,.028,.025,6),P(u+a*(W/2-.05),v+b*(H/2-.05),.04,0,1,1,1,Math.PI/2));
-        add(TM.body,RBX(W*.6,H*.32,.03,.01),P(u,v+H*.15,.04));add(TM.glow,new T.BoxGeometry(W*.56,.012,.01),P(u,v-H*.2,.035))}
-      else{add(TM.anod,new T.BoxGeometry(W,H,.03),P(u,v,.015));add(uiM[(i+j+k)%3],new T.PlaneGeometry(W*.84,H*.74),P(u,v,.0315))}}
-    // kabelbundel die over de gevel hangt
-    for(let q=0;q<2;q++){const x0=-w/2+.4+rnd()*(w-.8),x1=x0+(rnd()-.5)*1.2,y0=h-.25,y1=h*(.2+rnd()*.4);const crv=new T.CatmullRomCurve3([new T.Vector3(x0,y0,w/2+.06),new T.Vector3((x0+x1)/2,(y0+y1)/2-.2,w/2+.2),new T.Vector3(x1,y1,w/2+.06)]);
-      for(let c=0;c<3;c++)add(TM.rubber,new T.TubeGeometry(crv,24,.018,6,false),new T.Matrix4().multiplyMatrices(F,M4(c*.04,0,0)))}}
-  const G=new T.Group();LS.forEach((l,m)=>G.add(new T.Mesh(MG(l),m)));G.userData={w,h};return G}
-const TW=[[4.6,2.6],[3.6,2.2],[2.7,1.9]].map(([w,h],k)=>{const g=tier(w,h,k);g.position.set(PF.x,-h-.2,PF.z);S.add(g);return g});
-const TY=[0,TW[0].userData.h+.02,TW[0].userData.h+TW[1].userData.h+.04],TOP=TY[2]+TW[2].userData.h+.05;
+// één materiaaltaal: donker geborsteld gunmetal, staal, ijzer, blauwe lichtlijnen
+const TM={body:cl2(new T.MeshPhysicalMaterial({color:0x121418,metalness:.8,roughness:.36,roughnessMap:brushed,clearcoat:.3,clearcoatRoughness:.35})),
+  steel:cl2(new T.MeshStandardMaterial({color:0x7d838c,metalness:1,roughness:.3,roughnessMap:brushed})),
+  iron:cl2(new T.MeshStandardMaterial({color:0x26282c,metalness:.9,roughness:.48,roughnessMap:rNoise})),
+  dark:cl2(new T.MeshStandardMaterial({color:0x07080a,metalness:.5,roughness:.6})),
+  glow:cl2(new T.MeshBasicMaterial({color:glowC})),glowS:cl2(new T.MeshBasicMaterial({color:glowC.clone().multiplyScalar(.55)}))};
+const lathe=(pts,seg=128)=>new T.LatheGeometry(pts.map(([r,y])=>new T.Vector2(r,y)),seg);
+function tier(R,h,k){const LS=new Map(),add=(m,g,x=new T.Matrix4())=>{if(!LS.has(m))LS.set(m,[]);LS.get(m).push([g,x])};
+  const Rc=R-.3;
+  // sokkel: getrapt profiel met afgeschuinde randen
+  add(TM.steel,lathe([[0,0],[R+.3,0],[R+.32,.03],[R+.32,.09],[R+.26,.12],[R+.2,.12],[R+.2,.2],[R+.14,.24],[Rc,.24]]));
+  // kern: donkere trommel met verlichte sleuven
+  add(TM.body,lathe([[Rc,.22],[Rc,h-.26]],96));
+  for(let y=.5;y<h-.4;y+=.34)add(TM.glowS,new T.TorusGeometry(Rc+.005,.012,6,128),M4(0,y,0,0,1,1,1,Math.PI/2));
+  // zuilen rondom: voet, kanneluren (geribde schacht), kapiteel
+  const N=Math.max(12,Math.round(2*Math.PI*R/.42)),col=lathe([[0,0],[.1,0],[.1,.035],[.085,.05],[.07,.07],[.065,.1],[.065,h-.62],[.07,h-.6],[.09,h-.57],[.1,h-.55],[.1,h-.52],[0,h-.52]],18);
+  for(let i=0;i<N;i++){const a=(i+.5)/N*Math.PI*2,x=Math.sin(a)*R,z=Math.cos(a)*R;add(TM.steel,col,M4(x,.24,z,a));
+    // ijzeren staven tussen de zuilen (twee verticale per vak), en een lichtstrip in de kern achter elk vak
+    for(const f of[.33,.66]){const b=(i+f)/N*Math.PI*2;add(TM.iron,new T.CylinderGeometry(.014,.014,h-.78,8),M4(Math.sin(b)*(R-.04),h/2-.02,Math.cos(b)*(R-.04)))}
+    const c=i/N*Math.PI*2;add(TM.glow,new T.BoxGeometry(.022,h-1.1,.01),M4(Math.sin(c)*(Rc+.012),h/2-.03,Math.cos(c)*(Rc+.012),c))}
+  // horizontale ijzeren ringbanden
+  for(const y of[.42,h*.5,h-.48])add(TM.iron,new T.TorusGeometry(R-.04,.022,8,160),M4(0,y,0,0,1,1,1,Math.PI/2));
+  // kroonlijst met tandlijst en bouten, bovenplaat met groeven en een lichtring waar de volgende laag uitkomt
+  add(TM.steel,lathe([[Rc,h-.28],[R+.16,h-.28],[R+.2,h-.24],[R+.2,h-.16],[R+.26,h-.13],[R+.3,h-.08],[R+.3,h-.02],[R+.26,h],[R*.0,h]]));
+  const nd=Math.round(2*Math.PI*(R+.17)/.09);for(let i=0;i<nd;i++){const a=i/nd*Math.PI*2;add(TM.iron,new T.BoxGeometry(.045,.05,.05),M4(Math.sin(a)*(R+.21),h-.2,Math.cos(a)*(R+.21),a))}
+  const nb=Math.round(N*1.5);for(let i=0;i<nb;i++){const a=i/nb*Math.PI*2;add(TM.iron,new T.CylinderGeometry(.025,.025,.03,6),M4(Math.sin(a)*(R+.14),h+.005,Math.cos(a)*(R+.14)))}
+  for(const r of[R*.92,R*.78,R*.6])add(TM.dark,new T.TorusGeometry(r,.012,6,160),M4(0,h+.002,0,0,1,1,1,Math.PI/2));
+  add(TM.glow,new T.TorusGeometry(R*.68,.018,8,160),M4(0,h+.006,0,0,1,1,1,Math.PI/2));add(TM.glow,new T.TorusGeometry(R+.205,.012,6,180),M4(0,h-.13,0,0,1,1,1,Math.PI/2));
+  const G=new T.Group();LS.forEach((l,m)=>G.add(new T.Mesh(MG(l),m)));G.userData={R,h};return G}
+const TW=[[2.6,4.3],[2.0,3.7],[1.45,3.1]].map(([R,h],k)=>{const g=tier(R,h,k);g.position.set(PF.x,-h-.2,PF.z);g.visible=false;S.add(g);return g});
+const TOP=TW[0].userData.h+TW[1].userData.h+TW[2].userData.h+.04;
 // hub: banen die naar het midden lopen, ringen, via-krans, zuilenrij van hoge condensators, lichtkader rond de opening
-{const hm=trMat(.9);for(let i=0;i<40;i++){const a=i/40*Math.PI*2,d=(i%2?1:-1)*.12,P=[[14,a],[8.6,a],[7.8,a+d],[3.3,a+d]].map(([r,b])=>new T.Vector2(PF.x+Math.sin(b)*r,PF.z+Math.cos(b)*r));S.add(ribbon(P,.06,.004,0,hm,i*1.7))}}
+{const hm=trMat(.9);for(let i=0;i<40;i++){const a=i/40*Math.PI*2,d=(i%2?1:-1)*.12,P=[[17,a],[8.6,a],[7.8,a+d],[3.3,a+d]].map(([r,b])=>new T.Vector2(PF.x+Math.sin(b)*r,PF.z+Math.cos(b)*r));S.add(ribbon(P,.06,.004,0,hm,i*1.7))}}
 const fpad=[3.4,5.0,6.6].map((r,i)=>{const m=new T.Mesh(new T.RingGeometry(r,r+.06+i*.03,180),new T.MeshStandardMaterial({color:PAL.ring,metalness:1,roughness:.3,emissive:PAL.em,emissiveIntensity:0}));m.rotation.x=-Math.PI/2;m.position.set(PF.x,.008,PF.z);S.add(m);return m});
 {const vg=new T.TorusGeometry(.05,.02,8,20),q=new T.Quaternion().setFromEuler(new T.Euler(-Math.PI/2,0,0)),im=new T.InstancedMesh(vg,viaM,72),m=new T.Matrix4();for(let i=0;i<72;i++){const a=i/72*Math.PI*2;m.compose(new T.Vector3(PF.x+Math.sin(a)*5.8,.008,PF.z+Math.cos(a)*5.8),q,new T.Vector3(1,1,1));im.setMatrixAt(i,m)}S.add(im)}
-{const cols=PR.filter(p=>p.name==="elco"&&p.h>1.5),hs=PR.filter(p=>p.name==="hsink"&&p.h>1.5);for(const[list,off]of[[cols,0],[hs,.5]]){const pm=list.map(()=>[]);for(let i=0;i<14;i++){const a=(i+off)/14*Math.PI*2;if(Math.abs(Math.atan2(Math.sin(a),Math.cos(a)))<.5)continue;pm[i%list.length].push(M4(PF.x+Math.sin(a)*8.6,0,PF.z+Math.cos(a)*12.2,a))}
+{const cols=PR.filter(p=>p.name==="elco"&&p.h>1.5),hs=PR.filter(p=>p.name==="hsink"&&p.h>1.5);for(const[list,off]of[[cols,0],[hs,.5]]){const pm=list.map(()=>[]);for(let i=0;i<14;i++){const a=(i+off)/14*Math.PI*2;if(Math.abs(Math.atan2(Math.sin(a),Math.cos(a)))<.5)continue;pm[i%list.length].push(M4(PF.x+Math.sin(a)*15.2,0,PF.z+Math.cos(a)*15.2,a))}
   list.forEach((p,k)=>{if(pm[k].length)for(const pt of p.parts){const im=new T.InstancedMesh(pt.g,pt.mat,pm[k].length);pm[k].forEach((m,i)=>im.setMatrixAt(i,m));S.add(im)}})}}
-const hole=new T.Group();{const w=4.6/2+.22;for(let f=0;f<4;f++){const b=new T.Mesh(new T.BoxGeometry(2*w+.06,.012,.06),new T.MeshBasicMaterial({color:glowC.clone()}));b.position.set(Math.sin(f*Math.PI/2)*w,.006,Math.cos(f*Math.PI/2)*w);b.rotation.y=f*Math.PI/2;hole.add(b)}
-  const dk=new T.Mesh(new T.PlaneGeometry(4.75,4.75).rotateX(-Math.PI/2),new T.MeshBasicMaterial({color:0x000000,transparent:true,opacity:0}));dk.position.y=.004;hole.add(dk);hole.userData.dk=dk}hole.position.set(PF.x,0,PF.z);S.add(hole);
 // de camera bovenop de toren
 const fin=P2.camera(),FG=new T.Group();FG.add(fin);{const b=new T.Box3().setFromObject(fin),c=b.getCenter(new T.Vector3()),sz=b.getSize(new T.Vector3());fin.position.sub(c);const k=2.7/Math.max(sz.x,sz.y,sz.z);FG.scale.setScalar(k);FG.userData.h=sz.y*k}
 fin.traverse(m=>{if(m.userData&&m.userData.aperture)m.userData.aperture(.35)});
 const FH=new T.Group();FH.add(FG);FH.position.set(PF.x,TOP+FG.userData.h/2+.3,PF.z);S.add(FH);
 const fclip=new T.Plane(new T.Vector3(0,-1,0),0);fin.traverse(m=>{if(m.isMesh){m.material=Array.isArray(m.material)?m.material.map(x=>x.clone()):m.material.clone();[].concat(m.material).forEach(x=>{x.clippingPlanes=[fclip]})}});
 // kubusjes: doelpunten op het oppervlak van de camera (lokaal t.o.v. FH), van onder naar boven
-const NC=LOW?2600:6500,CT0=[],CTL=[];{FH.updateMatrixWorld(true);const inv=FH.matrixWorld.clone().invert(),tris=[];let A=0;const va=new T.Vector3(),vb=new T.Vector3(),vc=new T.Vector3();
+const NC=LOW?3500:9000,CT0=[],CTL=[];{FH.updateMatrixWorld(true);const inv=FH.matrixWorld.clone().invert(),tris=[];let A=0;const va=new T.Vector3(),vb=new T.Vector3(),vc=new T.Vector3();
   fin.traverse(m=>{if(!m.isMesh)return;const g=m.geometry,p=g.attributes.position,ix=g.index,Mx=new T.Matrix4().multiplyMatrices(inv,m.matrixWorld),n=ix?ix.count/3:p.count/3;
     for(let i=0;i<n;i++){const a=ix?ix.getX(i*3):i*3,b=ix?ix.getX(i*3+1):i*3+1,c=ix?ix.getX(i*3+2):i*3+2;va.fromBufferAttribute(p,a).applyMatrix4(Mx);vb.fromBufferAttribute(p,b).applyMatrix4(Mx);vc.fromBufferAttribute(p,c).applyMatrix4(Mx);
       const ar=new T.Vector3().crossVectors(vb.clone().sub(va),vc.clone().sub(va)).length()/2;if(ar<1e-7)continue;A+=ar;tris.push([A,va.clone(),vb.clone(),vc.clone()])}});
   for(let i=0;i<NC;i++){const r=rnd()*A;let lo=0,hi=tris.length-1;while(lo<hi){const m=(lo+hi)>>1;if(tris[m][0]<r)lo=m+1;else hi=m}const[,a,b,c]=tris[lo];let u=rnd(),v=rnd();if(u+v>1){u=1-u;v=1-v}
     CTL.push(a.clone().addScaledVector(b.clone().sub(a),u).addScaledVector(c.clone().sub(a),v))}}
 let ymin=1e9,ymax=-1e9;for(const p of CTL){ymin=Math.min(ymin,p.y);ymax=Math.max(ymax,p.y)}
-const CB=CTL.map((p,i)=>({p,d:(p.y-ymin)/(ymax-ymin)*3.4+rnd()*.5,du:1.7+rnd()*.8,a0:rnd()*Math.PI*2,sw:1.6+rnd()*3,r0:2.6+rnd()*6,y0:rnd()*5.5,sc:.045+rnd()*.05,sp:new T.Vector3(rnd()-.5,rnd()-.5,rnd()-.5).multiplyScalar(9),c:rnd()}));
-const cubeM=new T.MeshStandardMaterial({color:0x4a515c,metalness:.85,roughness:.28,envMapIntensity:1.1});
-cubeM.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace("#include <color_fragment>","").replace("#include <emissivemap_fragment>","#include <emissivemap_fragment>\n#ifdef USE_COLOR\ntotalEmissiveRadiance+=vColor;\n#endif")};
-const cubes=new T.InstancedMesh(new T.BoxGeometry(1,1,1),cubeM,NC);cubes.instanceMatrix.setUsage(T.DynamicDrawUsage);cubes.setColorAt(0,new T.Color());cubes.frustumCulled=false;S.add(cubes);
+// ronde opening in de vloer
+const hole=new T.Group();{const rg=new T.Mesh(new T.RingGeometry(2.95,3.02,160).rotateX(-Math.PI/2),new T.MeshBasicMaterial({color:glowC.clone()}));rg.position.y=.007;hole.add(rg);
+  const dk=new T.Mesh(new T.CircleGeometry(2.95,96).rotateX(-Math.PI/2),new T.MeshBasicMaterial({color:0x000000,transparent:true,opacity:0}));dk.position.y=.005;hole.add(dk);hole.userData.dk=dk;hole.userData.rg=rg}hole.position.set(PF.x,0,PF.z);S.add(hole);
+// lichtstroom: elk deeltje volgt een vaste stroomlijn (vloer -> spiraal langs de toren omhoog -> naar zijn plek op de camera)
+const NP=LOW?3500:9000,TRL=3;
+const PB=CTL.slice(0,NP).map((p,i)=>{const lane=(i%64)/64*Math.PI*2+(rnd()-.5)*.05;return{p,lane,tw:(rnd()<.5?1:-1)*0+1.4+rnd()*.5,d:(p.y-ymin)/(ymax-ymin)*3.6+rnd()*.35,du:2.6+rnd()*.5,ro:7.5+rnd()*1.5,jr:(rnd()-.5)*.12,sz:.7+rnd()*.6}});
+const radAt=y=>{let yb=0;for(let k=0;k<3;k++){const h=TW[k].userData.h;if(y<yb+h+.02)return TW[k].userData.R+.38;yb+=h+.02}return TW[2].userData.R+.38};
+const pv=new T.Vector3(),pw=new T.Vector3();
+function flowPos(b,u,out){// u in [0,1]
+  const tgt=pw.copy(b.p).applyMatrix4(FH.matrixWorld);
+  if(u<.18){const x=u/.18,r=b.ro+(radAt(0)-b.ro)*x;out.set(PF.x+Math.sin(b.lane)*r,.05,PF.z+Math.cos(b.lane)*r);return}
+  if(u<.78){const x=(u-.18)/.6,y=.05+x*(TOP+.1),a=b.lane+b.tw*x*Math.PI,r=radAt(y)+b.jr;out.set(PF.x+Math.sin(a)*r,y,PF.z+Math.cos(a)*r);return}
+  const x=(u-.78)/.22,e=x*x*(3-2*x),a=b.lane+b.tw*Math.PI,r0=radAt(TOP)+b.jr;const p0x=PF.x+Math.sin(a)*r0,p0z=PF.z+Math.cos(a)*r0,cy=TOP+.9;
+  // kwadratische boog: van de rand van de toren omhoog en naar binnen, naar het doelpunt
+  const q=1-e;out.set(q*q*p0x+2*q*e*(p0x*.4+tgt.x*.6)+e*e*tgt.x,q*q*(TOP+.1)+2*q*e*cy+e*e*tgt.y,q*q*p0z+2*q*e*(p0z*.4+tgt.z*.6)+e*e*tgt.z)}
+const pGeo=new T.BufferGeometry(),pPos=new Float32Array(NP*TRL*3),pA=new Float32Array(NP*TRL),pS=new Float32Array(NP*TRL);
+pGeo.setAttribute("position",new T.BufferAttribute(pPos,3).setUsage(T.DynamicDrawUsage));pGeo.setAttribute("aA",new T.BufferAttribute(pA,1).setUsage(T.DynamicDrawUsage));pGeo.setAttribute("aS",new T.BufferAttribute(pS,1));
+for(let i=0;i<NP;i++)for(let k=0;k<TRL;k++)pS[i*TRL+k]=PB[i].sz*(1-k*.28);
+const pMat=new T.ShaderMaterial({uniforms:{uC:{value:new T.Color(PAL.gl).lerp(new T.Color(0xffffff),.35)},uPx:{value:R.getPixelRatio()}},transparent:true,depthWrite:false,blending:T.AdditiveBlending,
+  vertexShader:"attribute float aA;attribute float aS;uniform float uPx;varying float vA;void main(){vA=aA;vec4 mv=modelViewMatrix*vec4(position,1.);gl_PointSize=aS*uPx*34./max(.5,-mv.z);gl_Position=projectionMatrix*mv;}",
+  fragmentShader:"uniform vec3 uC;varying float vA;void main(){vec2 d=gl_PointCoord-.5;float r=length(d);float a=exp(-r*r*18.)+exp(-r*r*120.)*.8;if(vA<=0.||a<.01)discard;gl_FragColor=vec4(uC*a*vA*2.3,1.);}"});
+const parts=new T.Points(pGeo,pMat);parts.frustumCulled=false;S.add(parts);
 const fL=new T.PointLight(PAL.gl,0,10,2);fL.position.set(PF.x,TOP+3.2,PF.z+1.5);S.add(fL);const fK=new T.SpotLight(0xffffff,0,26,.45,.6,1.5);fK.position.set(PF.x-5,TOP+7,PF.z+6);fK.target.position.copy(FH.position);S.add(fK,fK.target);
-const cm=new T.Matrix4(),cq=new T.Quaternion(),cv3=new T.Vector3(),cs3=new T.Vector3(),ce=new T.Euler(),ccol=new T.Color(),cw=new T.Vector3();
 // ---- post: bloom + (desktop) scherptediepte + radiale onthulling ----
 const comp=new T.EffectComposer(R);comp.addPass(new T.RenderPass(S,C));
 const bloom=new T.UnrealBloomPass(new T.Vector2(W0,H0),.75,.45,.88);comp.addPass(bloom);
@@ -422,7 +432,7 @@ function frame(t){U.uT.value=t;
   {const a=cp(s+.8),b=cp(s+2.2),d1=new T.Vector2().subVectors(a,p),d2=new T.Vector2().subVectors(b,a);C.rotateZ(-(d1.x*d2.y-d1.y*d2.x)*.09*tl+Math.sin(t*.7)*.01)}
   if(tl<1){tmpQ.copy(C.quaternion);C.quaternion.copy(qTop).slerp(tmpQ,tl)}
   // finale: van de vlucht naar een spiraal rond de toren, omhoog; eerst naar boven kijken naar de kubusjes, dan de camera op ooghoogte
-  const fo=ss(TA-1.3,TA+.5,t);let fu=0;if(fo>0){fu=ss(TA-.9,SPI1,t);const a=-fu*SPA,r=9.2-ss(0,.5,fu)*1.0-3.4*ss(.8,1,fu),y=.45+4.4*ss(.05,.72,fu)+(FH.position.y-.25-4.85)*ss(.76,1,fu);
+  const fo=ss(TA-1.3,TA+.5,t);let fu=0;if(fo>0){fu=ss(TA-.9,SPI1,t);const a=-fu*SPA,r=9.2-ss(0,.5,fu)*1.0-3.4*ss(.8,1,fu),y=.45+TOP*.62*ss(.05,.72,fu)+(FH.position.y-.25-.45-TOP*.62)*ss(.76,1,fu);
     oP.set(PF.x+Math.sin(a)*r,y,PF.z+Math.cos(a)*r);oL.set(PF.x,y+.9+(FH.position.y-.15-y-.9)*ss(.32,.6,fu),PF.z);
     C.position.lerp(oP,fo);tmpQ.copy(C.quaternion);const q2=new T.Quaternion().setFromRotationMatrix(new T.Matrix4().lookAt(oP,oL,new T.Vector3(0,1,0)));C.quaternion.copy(tmpQ).slerp(q2,fo)}
   // stations
@@ -434,24 +444,22 @@ function frame(t){U.uT.value=t;
     const pa=st.ln.geometry.attributes.position,c0=new T.Vector3(0,-.6,0).applyMatrix4(st.hp.matrixWorld);pa.setXYZ(0,st.pos.x,st.pos.y+.2,st.pos.z);pa.setXYZ(1,c0.x,st.pos.y+.2,c0.z);pa.setXYZ(2,c0.x,c0.y,c0.z);pa.needsUpdate=true;st.ln.material.opacity=o*.55}
   // finale: hub licht op, toren schuift in drie delen omhoog (elk draait, afwisselend links/rechts), kubusjes klimmen en bouwen de camera
   {const e=ss(TA-2.2,TA-.6,t);fpad.forEach((m,i)=>m.material.emissiveIntensity=e*(1.6-i*.35)*(1+.5*Math.sin(t*2.4-i)));
-    hole.children.forEach(c=>{if(c.material.color&&c!==hole.userData.dk)c.material.color.copy(glowC).multiplyScalar(e*(1+1.5*Math.exp(-Math.pow((t-TA+.4)/.3,2))))});hole.userData.dk.material.opacity=e*.9*(1-ss(TA+.8,TA+2,t));
+    hole.userData.dk.material.opacity=e*.9*(1-ss(TA+.8,TA+2,t));
+    hole.userData.rg.material.color.copy(glowC).multiplyScalar(e*(1+1.5*Math.exp(-Math.pow((t-TA+.4)/.3,2))));
     let yb=0;for(let k=0;k<3;k++){const g=TW[k],h=g.userData.h,R0=TR[k],x=Math.min(1,Math.max(0,(t-R0)/RD[k])),eb=x<=0?0:1+2.2*Math.pow(x-1,3)+1.2*Math.pow(x-1,2);
       const y0=k===0?-h-.25:yb+TW[k-1].userData.h-h-.03,y1=k===0?0:yb+TW[k-1].userData.h+.02;const y=y0+(y1-y0)*eb;g.position.y=y;g.visible=t>R0-.05;
-      const xs=Math.min(1,Math.max(0,(t-R0)/(LOCK-R0)));g.rotation.y=TD[k]*Math.PI*(1-Math.pow(1-xs,3));yb=y}
+      const xs=Math.min(1,Math.max(0,(t-R0)/(LOCK-R0)));g.rotation.y=TD[k]*Math.PI*.5*(1-Math.pow(1-xs,3));yb=y}
     fL.intensity=ss(TC0,TC0+2,t)*2.2;fK.intensity=ss(TC0+3.5,TC0+5.5,t)*3.2}
-  {const yc=FH.position.y+ymin+(ymax-ymin)*ss(TC0+1.9,TC0+5.6,t);fclip.constant=yc;FH.visible=t>TC0+1.7;FH.rotation.y=FROT+ss(TC0,END,t)*.25;FH.position.y=TOP+FG.userData.h/2+.3+Math.sin(t*1.1)*.03;FH.updateMatrixWorld(true);
-    let any=false;for(let i=0;i<NC;i++){const b=CB[i],lt=t-TC0-b.d;let sc=0;
-      if(lt>0&&lt<b.du){any=true;const x=lt/b.du,e=x*x*(3-2*x);cw.copy(b.p).applyMatrix4(FH.matrixWorld);const dx=cw.x-PF.x,dz=cw.z-PF.z,rt=Math.hypot(dx,dz),at2=Math.atan2(dx,dz);
-        const ang=at2+(1-e)*b.sw,r=b.r0+(rt-b.r0)*e,y=b.y0+(cw.y-b.y0)*Math.pow(e,.85);cv3.set(PF.x+Math.sin(ang)*r,y,PF.z+Math.cos(ang)*r);
-        sc=b.sc*(x<.82?Math.min(1,lt*4):Math.max(0,(1-x)/.18));ce.set((1-e)*(t*2+i),(1-e)*(t*1.4+i*.7),0);cq.setFromEuler(ce);
-        const hd=Math.exp(-Math.pow((1-x)/.09,2));ccol.copy(glowC).multiplyScalar(.3+2.2*hd+(b.c>.9?1.2:0))}
-      cs3.setScalar(sc);cm.compose(cv3,cq,cs3);cubes.setMatrixAt(i,cm);if(sc>0)cubes.setColorAt(i,ccol)}
-    cubes.visible=any;if(any){cubes.instanceMatrix.needsUpdate=true;cubes.instanceColor.needsUpdate=true}}
+  {const yc=FH.position.y+ymin+(ymax-ymin)*ss(TC0+2.3,TC0+6.2,t);fclip.constant=yc;FH.visible=t>TC0+2.1;FH.rotation.y=FROT+ss(TC0,END,t)*.25;FH.position.y=TOP+FG.userData.h/2+.3+Math.sin(t*1.1)*.03;FH.updateMatrixWorld(true);
+    let any=false;for(let i=0;i<NP;i++){const b=PB[i];for(let k=0;k<TRL;k++){const o=(i*TRL+k),lt=t-TC0-b.d-k*.035;let al=0;
+      if(lt>0&&lt<b.du){any=true;const u=lt/b.du;flowPos(b,u,pv);pPos[o*3]=pv.x;pPos[o*3+1]=pv.y;pPos[o*3+2]=pv.z;al=Math.min(1,lt*3)*(u>.9?(1-u)/.1:1)*(1-k*.3)}
+      pA[o]=al}}
+    parts.visible=any;if(any){pGeo.attributes.position.needsUpdate=true;pGeo.attributes.aA.needsUpdate=true}}
   for(const st of ST)if(s>st.sc+16){st.H.visible=false;st.hp.visible=false}
   bloom.strength=.75+.25*Math.exp(-Math.pow((t-TC0-5.7)/.35,2));
   if(bok)bok.uniforms.focus.value=Math.min(C.position.distanceTo(fo>.5?(fu<.3?new T.Vector3(PF.x,C.position.y,PF.z):FH.position):tgt),tl<1?h/Math.max(.2,Math.sin(Math.PI/2*(1-tl))):99)*.9;
   comp.render()}
 function setSize(w,h){C.aspect=w/h;C.fov=w<h?68:52;C.updateProjectionMatrix();comp.setSize(w,h);unv.uniforms.uAsp.value=w/h}
 setSize(W0,H0);
-return {frame,setSize,END,CAP0,OUT0,TA,info:{TOT,st:ST.map(st=>STB.findIndex(v=>v>=st.sc)/240),TA,END}};
+return {C,S,frame,setSize,END,CAP0,OUT0,TA,info:{TOT,st:ST.map(st=>STB.findIndex(v=>v>=st.sc)/240),TA,END}};
 };

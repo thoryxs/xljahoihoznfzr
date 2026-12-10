@@ -15,7 +15,7 @@
 <script src="../build/circuit.js"></script>
 <script>
 const R=new THREE.WebGLRenderer({antialias:true});R.setPixelRatio(Math.min(devicePixelRatio,2));R.setSize(innerWidth,innerHeight);document.body.appendChild(R.domElement);
-const A=A6CIRCUIT(THREE,R,{w:innerWidth,h:innerHeight,logo:"logo_mask.png",low:/low/.test(location.search)});window.__info=A.info;
+const A=A6CIRCUIT(THREE,R,{w:innerWidth,h:innerHeight,logo:"logo_mask.png",low:/low/.test(location.search)});window.__info=A.info;window.__A=A;
 addEventListener("resize",()=>{R.setSize(innerWidth,innerHeight);A.setSize(innerWidth,innerHeight)});
 function loop(now){requestAnimationFrame(loop);const t=typeof window.__t==="number"?window.__t:(now/1000)%A.END;A.frame(t);document.getElementById("t").textContent="t="+t.toFixed(2)}
 requestAnimationFrame(loop);

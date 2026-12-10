@@ -315,6 +315,24 @@
         if(sc<=1e-4){o3.scale.setScalar(0);o3.position.set(0,-99,0)}else o3.scale.setScalar(sc);
         o3.updateMatrix();cubes.setMatrixAt(ci,o3.matrix);cw.copy(g.c).lerp(WH,hot);cw.toArray(ccol,ci*3)}}
       return ci}
+    // ---- finale: wolk, stralen, klik ----
+    const ORD=[1,2,5,3,4,0],FLD=.55,TC=FR+2.85;
+    const CLP=[[-3.3,1.0,1.1],[3.3,1.5,-.8],[-3.0,-1.5,-1.4],[3.7,-.9,1.4],[.3,2.3,-2.5],[1.0,-2.1,2.6]].map(a=>new T.Vector3(...a)),CLW=[[.11,.17,.05],[-.14,.12,.08],[.09,-.16,.12],[.06,.13,-.07],[-.1,.15,.09],[.16,-.1,.06]];
+    const Mcl=new T.Matrix4(),MA=new T.Matrix4(),MC=new T.Matrix4(),MS=new T.Matrix4(),MX=new T.Matrix4(),zPA=new T.Vector3(),zQA=new T.Quaternion(),zSA=new T.Vector3(),zPB=new T.Vector3(),zQB=new T.Quaternion(),zSB=new T.Vector3(),cpS=new T.Vector3(),cpN=new T.Vector3(),tgC=new T.Vector3(),zBD=new T.Vector3(),zBY=new T.Vector3(),zBZ=new T.Vector3(),zMB=new T.Matrix4(),zEC=new T.Euler();
+    function cloudM(i,t,out){const cf=CF[i],w=CLW[i],u=t-F0,pk=portrait?.62:1;zPA.copy(CLP[i]).multiplyScalar(pk).add(fcc);zPA.y+=Math.sin(t*.35+i*1.3)*.18;zPA.x+=Math.sin(t*.22+i)*.12;
+      zEC.set(cf.rot[0]+u*w[0],cf.rot[1]+u*w[1]+i,u*w[2]);zQA.setFromEuler(zEC);return out.compose(zPA,zQA,zSA.setScalar((portrait?.42:.55)*(i===4?1.5:1)))}
+    function lerpM(A0,B0,g,out,gq){A0.decompose(zPA,zQA,zSA);B0.decompose(zPB,zQB,zSB);zPA.lerp(zPB,g);zQA.slerp(zQB,cl(gq==null?g:gq));zSA.lerp(zSB,cl(gq==null?g:gq));return out.compose(zPA,zQA,zSA)}
+    function bodyRun(t,qCam,ci){const n=BODY.tg.length,fd=ss(F0+.2,F0+1.6,t);zBZ.subVectors(C.position,fcc).normalize();
+      for(let i=0;i<n&&ci<NC;i++,ci++){const cr=CR[BODY.off+i],g=BODY.tg[i];let sc=0,hot=.1;tv.copy(g.p).applyMatrix4(camG.matrixWorld);
+        const a=cr.r*6.283+(t-F0)*.07*(cr.r2>.5?1:-1),rr=2.4+cr.r3*5.5;s0.set(fcc.x+Math.cos(a)*rr,fcc.y+(cr.r4-.5)*4.2+Math.sin(t*.4+cr.r*9)*.15,fcc.z+Math.sin(a)*rr);
+        const st=TC-.7+cr.r5*.2;o3.quaternion.copy(cr.q);
+        if(t<st){o3.position.copy(s0);sc=(cr.r5<.55?.022*(.5+cr.r2)*fd:0);hot=0}
+        else if(t<TC){const x=(t-st)/(TC-st),e=x*x*x;o3.position.copy(s0).lerp(tv,e);sc=.032*(.5+cr.r2)+(.05-.032*(.5+cr.r2))*e;hot=.1+.5*e;o3.quaternion.slerp(qCam,e)}
+        else{const y=(t-TC)/(1.1+cr.r4*.2);if(y<1){nn.subVectors(tv,fcc);nn.addScaledVector(zBZ,-nn.dot(zBZ));if(nn.lengthSq()<1e-4)nn.set(1,0,0);nn.normalize();
+          o3.position.copy(tv).addScaledVector(nn,(6+cr.r*3)*(1-Math.pow(1-y,2.6)));sc=.05*(1-y);hot=1-.6*y;o3.quaternion.copy(qCam)}}
+        if(sc<=1e-4){o3.scale.setScalar(0);o3.position.set(0,-99,0)}else o3.scale.setScalar(sc);
+        o3.updateMatrix();cubes.setMatrixAt(ci,o3.matrix);cw.copy(g.c).lerp(WH,hot);cw.toArray(ccol,ci*3)}
+      return ci}
     // ---- sterren (Paramount-stijl) in de finale ----
     const NSt=300,stG=new T.BufferGeometry(),stP=new Float32Array(NSt*3),stA=new Float32Array(NSt);stG.setAttribute("position",new T.BufferAttribute(stP,3));stG.setAttribute("a",new T.BufferAttribute(stA,1));
     const stc=document.createElement("canvas");stc.width=stc.height=128;{const x=stc.getContext("2d"),gr=x.createRadialGradient(64,64,0,64,64,64);gr.addColorStop(0,"rgba(255,255,255,1)");gr.addColorStop(.12,"rgba(255,236,210,.9)");gr.addColorStop(.35,"rgba(255,200,150,.18)");gr.addColorStop(1,"rgba(0,0,0,0)");x.fillStyle=gr;x.fillRect(0,0,128,128);
@@ -323,6 +341,14 @@
       vertexShader:"attribute float a;varying float va;uniform float uPR;void main(){va=a;vec4 mv=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*mv;gl_PointSize=clamp(a*uPR*1400./max(.4,-mv.z),0.,200.);}",
       fragmentShader:"uniform sampler2D map;varying float va;void main(){vec4 c=texture2D(map,gl_PointCoord);gl_FragColor=vec4(c.rgb*vec3(3.,2.6,2.2)*min(1.,va*4.),c.a);}"});
     const stars=new T.Points(stG,stM);stars.frustumCulled=false;S.add(stars);
+    const bmC=document.createElement("canvas");bmC.width=256;bmC.height=32;{const x=bmC.getContext("2d");let g=x.createLinearGradient(0,0,256,0);g.addColorStop(0,"rgba(255,255,255,0)");g.addColorStop(.8,"rgba(255,255,255,.5)");g.addColorStop(1,"#fff");x.fillStyle=g;x.fillRect(0,0,256,32);
+      x.globalCompositeOperation="destination-in";g=x.createLinearGradient(0,0,0,32);g.addColorStop(0,"rgba(0,0,0,0)");g.addColorStop(.5,"#000");g.addColorStop(1,"rgba(0,0,0,0)");x.fillStyle=g;x.fillRect(0,0,256,32)}
+    const bmT=new T.CanvasTexture(bmC),bmG=new T.PlaneGeometry(1,1);bmG.translate(.5,0,0);
+    const BM=[0,1,2,3,4,5].map(()=>{const m=new T.Mesh(bmG,new T.MeshBasicMaterial({map:bmT,color:new T.Color(),transparent:true,blending:T.AdditiveBlending,depthWrite:false,fog:false}));m.visible=false;m.frustumCulled=false;S.add(m);return m});
+    const FLm=[0,1,2,3,4,5,6].map(()=>{const m=new T.Mesh(new T.PlaneGeometry(1,1),new T.MeshBasicMaterial({map:stM.uniforms.map.value,color:new T.Color(),transparent:true,blending:T.AdditiveBlending,depthWrite:false,depthTest:false,fog:false}));m.visible=false;m.frustumCulled=false;S.add(m);return m});
+    function beam(m,a,b,w,al){zBD.subVectors(b,a);const L=zBD.length();if(al<=.003||L<1e-3){m.visible=false;return}m.visible=true;zBD.multiplyScalar(1/L);
+      zBZ.subVectors(C.position,a);zBZ.addScaledVector(zBD,-zBZ.dot(zBD)).normalize();zBY.crossVectors(zBZ,zBD);zMB.makeBasis(zBD,zBY,zBZ);m.quaternion.setFromRotationMatrix(zMB);m.position.copy(a);m.scale.set(L,w,1);m.material.color.setRGB(1.3*al,1.8*al,3.2*al)}
+    function flash(m,p,s,al){if(al<=.003){m.visible=false;return}m.visible=true;m.position.copy(p);m.quaternion.copy(C.quaternion);m.scale.setScalar(s);m.material.color.setRGB(1.1*al,1.05*al,1*al)}
     const SD=[];for(let i=0;i<NSt;i++)SD.push({d:rnd()*.45,ox:(rnd()-.5),oy:(rnd()-.5),oz:(rnd()-.5),sz:.03+Math.pow(rnd(),3)*.09,ph:rnd()*6.28});
     function updStars(t){const fs=(t-(FD-.6))/3.2;
       for(let i=0;i<NSt;i++){const d=SD[i],s=fs*1.3-d.d;let a=0;
@@ -361,10 +387,11 @@
     {const tc=new T.Vector3();
       for(let k=0;k<5;k++){const s=SL[k],a=A[k],sc=()=>slotC(k,tc);
         SHOTS.push({a:k?a:-99,sw:false,f:(t,P,L)=>{sc();const D=HD(),u=t-a,zs=tc.z+DZ+D-.6,zh=tc.z+D+.8;camPath(u<s.TV?zs+(zh-zs)*eio(u/s.TV):zh-1.4*cl((u-s.TV)/s.H,0,1.4),t,P,L);if(k===2)spiral(tc,u,P,L);else arc(tc,u,s.E,SIDE[k],P,L)}})}
-      SHOTS.push({a:F0,sw:false,f:(t,P,L)=>{const tau=t-F0,D=HD(),zs=-4*DZ+D-.6,ze=fcc.z+D+9;camPath(zs+(ze-zs)*eio(tau/(FT1-F0+.4)),t,P,L);
-        const a1=eio(tau/1.6);if(a1<1){P.lerp(v3a.copy(LFw).addScaledVector(fnw,11),a1);L.lerp(LFw,a1);return}
-        const d=tau<2.8?11-8.2*eio((tau-1.6)/1.2):2.8-.2*eio((tau-2.8)/.5);P.copy(LFw).addScaledVector(fnw,d);L.copy(LFw);
-        if(tau>3.2){const w=sm5((tau-3.2)/(FD-F0-3.2));orbit(fcc,[-.25,.06,14],(t-FT1)/(FD-FT1)*3.2,camG.rotation.y,v3a,v3b);P.lerp(v3a,w);L.lerp(v3b,w)}}});
+      // finale: bullet-time, één lange draai van 270° rond de zwevende onderdelen (eerst dichtbij, door de wolk, dan wijder voor de lichtstralen)
+      SHOTS.push({a:F0,sw:false,f:(t,P,L)=>{const tau=t-F0,D=HD(),zs=-4*DZ+D-.6,ze=fcc.z+D+9;camPath(zs+(ze-zs)*eio(tau/2.0),t,P,L);
+        const x=cl(tau/(FD-F0)),th=-4.712*(.5*x+.5*eio(x)),pk=portrait?1.5:1,r=(11-3.2*Math.sin(Math.PI*cl(x/.6))+4.5*ss(.45,1,x))*pk,el=.1+.28*Math.sin(Math.PI*x);
+        v3a.set(fcc.x+r*Math.sin(th)*Math.cos(el),fcc.y+r*Math.sin(el),fcc.z+r*Math.cos(th)*Math.cos(el));v3b.copy(fcc);
+        const w=eio(tau/1.8);P.lerp(v3a,w);L.lerp(v3b,w)}});
       SHOTS.push({a:FD,sw:true,tr:1.6,f:(t,P,L)=>{const fo=eio((t-FD+.4)/(END-FD+.4)),fy=portrait?.5:1,ang=.2+Math.sin(t*.13)*.04-fo*.3,dist=19.4+fo*5.4;
         P.set(fcc.x+Math.sin(ang)*dist,fcc.y+1.2-fo*.3,fcc.z+Math.cos(ang)*dist);L.set(fcc.x,fcc.y-.05-.65*fy,fcc.z)}})}
     const shotIx=t=>{let j=0;for(let i=0;i<SHOTS.length;i++)if(t>=SHOTS[i].a)j=i;return j};
@@ -415,7 +442,7 @@
       FOw.copy(FF.o).applyMatrix4(camG.matrixWorld);
       const RV=FFr[0]+HF*(t-FR)/FRd,RO=FFr[1]-HF*(t-OUT0)/OUTd,uRF=t<FR?-99:t<FR+FRd?RV:t<OUT0?99:RO;
       bar.visible=false;
-      IT.forEach((it,i)=>{const k=SLOT[i],s=SL[k],u=t-A[k],endP=k<4?A[k+1]+SL[k+1].TV*.7:FT1;
+      IT.forEach((it,i)=>{const k=SLOT[i],s=SL[k],u=t-A[k],endP=k<4?A[k+1]+SL[k+1].TV*.7:F0;
         // reis: opbouw uit 5 richtingen -> golf -> held; verdwijnt bij de cut nadat de camera voorbij is
         if(t<FR-.05){
           if(u>-.05&&t<endP){pose(it,i,t,u);it.pivot.visible=true;it.model.position.copy(it.inner.userData.c).multiplyScalar(-1);it.MD.decompose(it.pivot.position,it.pivot.quaternion,it.pivot.scale);it.pivot.updateMatrixWorld(true);
@@ -437,20 +464,33 @@
               if(k===3)scrUpd(i,u)}}
           else it.pivot.visible=false}
         if(!fin)return;
-        // finale (lensportaal): enkel de lens (echt, van in het begin) en het voorscherm; de andere onderdelen zitten binnenin
-        if(i!==0&&i!==4)return;
-        const an=ASM[i],sA=an.s*camG.scale.x/it.inner.userData.k;
-        aw.copy(an.p).applyMatrix4(camG.matrixWorld);qC.setFromEuler(an.r);qW.copy(qCam).multiply(qC);MF.compose(aw,qW,vS.setScalar(sA));
-        const v0=i===0?F0+.8:FR-.05;it.pivot.visible=t>=v0;
-        if(t>=v0){it.pivot.position.copy(aw);it.pivot.quaternion.copy(qW);it.pivot.scale.setScalar(sA);it.model.position.set(0,0,0);it.pivot.updateMatrixWorld(true);it.model.visible=true;
-          if(i===0){const tau=t-F0;it.model.userData.aperture(.35+.6*ss(1.5,2.3,tau)*(1-ss(3.0,3.7,tau)));setU(it.U,FF,invCam,t<OUT0?99:RO)}
-          else{setU(it.U,FF,invCam,uRF);it.model.visible=t>=FR;SCR[0].m.material.opacity=0;SCR[1].m.material.opacity=ss(FD-.8,FD-.2,t)*(1-ss(OUT0,OUT0+.3,t));if(t>FD-.9)scrDraw(SCR[1],"live",0,Math.floor(t-FD)+21)}}
-        partW(it,it.MB.multiplyMatrices(MF,it.SK));
+        // finale: onderdelen zweven in slow motion (bullet-time), schieten één voor één in een lichtstraal naar hun plek, dan klikt de behuizing in één klap dicht
+        const an=ASM[i],sA=an.s*camG.scale.x/it.k,ts=FR+.1+ORD.indexOf(i)*.42,x=(t-ts)/FLD,c0=it.inner.userData.c;
+        aw.copy(an.p).applyMatrix4(camG.matrixWorld);qC.setFromEuler(an.r);qW.copy(qCam).multiply(qC);MF.compose(aw,qW,vS.setScalar(sA));MA.multiplyMatrices(MF,it.SK);
+        if(i===5){if(t<F0+1.6)pose(it,5,t,t-A[4]);exAll(it,0)}
+        cloudM(i,t,Mcl);MC.multiplyMatrices(Mcl,it.SKT);
+        if(i===5&&t<F0+1.6){MS.multiplyMatrices(it.MD,it.SKT);lerpM(MS,MC,eio((t-F0)/1.6),MC)}
+        cpS.copy(c0).applyMatrix4(MC);
+        if(x<=0)MX.copy(MC);else if(x>=1)MX.copy(MA);else{const ge=eio(cl((x-.18)/.82)),g=ge-.1*Math.sin(Math.PI*cl(x/.3));lerpM(MC,MX.copy(MA),g,MX,eio(x))}
+        if(x>1&&x<1.6){const y=(x-1)/.6;MX.decompose(zPA,zQA,zSA);zSA.multiplyScalar(1+.07*Math.sin(y*Math.PI)*(1-y));MX.compose(zPA,zQA,zSA)}
+        MX.decompose(zPA,zQA,zSA);it.pivot.position.copy(zPA);it.pivot.quaternion.copy(zQA);it.pivot.scale.setScalar(zSA.x/it.k);it.model.position.set(0,0,0);it.pivot.updateMatrixWorld(true);
+        const gone=i!==0&&i!==4&&t>TC+.06;it.pivot.visible=!gone;it.model.visible=!gone;it.U.uDim.value=1;it.U.uIr.value=i===1?1:0;
+        if(x<=0&&i!==5){it.MD.copy(Mcl);it.IV.copy(Mcl).invert();setU(it.U,it.FVs||it.FV,it.IV,it.r1[0]+(it.r1[1]-it.r1[0])*1.3*(t-F0-.4-i*.22)/1.3)}else setU(it.U,FF,invCam,t<OUT0?99:RO);
+        if(i===0)it.model.userData.aperture(.35+.6*ss(FD-.4,FD+.3,t)*(1-ss(FD+1.6,FD+2.3,t)));
+        if(i===3){SCR[0].m.material.opacity=.95*ss(F0+1,F0+2,t)*(1-ss(TC-.1,TC,t));if(t<TC)scrDraw(SCR[0],"live",0,Math.floor(t-F0)+14)}
+        if(i===4){SCR[1].m.material.opacity=ss(F0+1,F0+2,t)*(1-ss(OUT0,OUT0+.3,t));scrDraw(SCR[1],"live",0,Math.floor(t-F0)+14)}
+        partW(it,it.MB.copy(MX));
+        // lichtstraal + flits bij het vastklikken
+        {const m=BM[i];tgC.copy(c0).applyMatrix4(MA);
+          if(x>0&&x<1){it.MB.decompose(zPA,zQA,zSA);cpN.copy(c0).applyMatrix4(MX);beam(m,cpS,cpN,.16,ss(0,.15,x)*1.2)}
+          else if(x>=1){const y=(t-ts-FLD)/.9;beam(m,cpS,tgC,.16*(1-.8*cl(y)),y<1?Math.pow(1-y,2)*1.2:0)}else m.visible=false;
+          const y2=t-ts-FLD;flash(FLm[i],tgC,2.4,y2>0?Math.exp(-y2*7)*1.6:0)}
         if(t>=OUT0)ci=cubeRun({tg:it.tg,n:FINN[i],off:it.off,PW:it.PW,u:0,mode:2,F:FF,inv:invCam,rv:RO,H:HF,dur:OUTd,sz:.055,q:qW,bc:camG.position},ci)});
       // behuizing: stroomt uit dezelfde 5 richtingen
-      camG.visible=t>=FR-.02;
-      if(fin){setU(BODY.U,FF,invCam,uRF);
-        if(t<FR+FRd+.7)ci=finRun([{tg:BODY.tg,n:BODY.tg.length,off:BODY.off,PW:BODY.PW,sz:.055},{tg:IT[4].tg,n:FINN[4],off:IT[4].off,PW:IT[4].PW,sz:.055}],t-F0,RV,qCam,ci);
+      camG.visible=t>=TC-.02;
+      if(fin){setU(BODY.U,FF,invCam,t<OUT0?FFr[0]+HF*(t-TC)/.22:RO);
+        {const y=t-TC;flash(FLm[6],fcc,11,y>-.25?(y<0?ss(-.25,0,y)*.35:Math.exp(-y*5.5)*1.5):0)}
+        if(t<TC+1.3)ci=bodyRun(t,qCam,ci);
         else if(t>=OUT0)ci=cubeRun({tg:BODY.tg,n:BODY.tg.length,off:BODY.off,PW:BODY.PW,u:0,mode:2,F:FF,inv:invCam,rv:RO,H:HF,dur:OUTd,sz:.055,q:qCam,bc:camG.position},ci)}
       updStars(t);hideFrom(ci);cubes.instanceMatrix.needsUpdate=true;cubes.instanceColor.needsUpdate=true;
       // lichtveeg + strip-softbox + achtergrondgloed + lensglinster

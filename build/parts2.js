@@ -72,6 +72,7 @@ window.A6P2=function(T,R){
   const SDK={plastic:[[.3,.07,.1,.6],[.35,1,.7,.35]],rubber:[[.3,.1,.09,.3],[.12,1.8,.45,.5]],sand:[[.3,.05,.08,.5],[.22,.35,.9,.3]],
     metal:[[.3,.03,.06,.5],[.65,.45,.5,.2]],chrome:[[.3,0,.02,.65],[.5,.2,.25,.15]],gold:[[.3,.03,.06,.4],[.3,.25,.3,.1]],
     ceramic:[[.3,.07,.09,.4],[.2,.8,.5,.25]],pcb:[[.3,.05,.08,.35],[.15,.9,.4,.2]],glass:[[.3,0,0,.9],[.22,0,0,.35]],gloss:[[.3,0,.02,.6],[.25,0,.2,.2]],decal:[[.3,.03,.03,.35],[.08,0,0,.15]]};
+  for(const k of ['plastic','rubber','sand','metal','ceramic','pcb']){const q=SDK[k];q[0][1]*=1.45;q[0][2]*=1.35;q[1][1]*=1.35}
   const SDV="varying vec3 vSdP,vSdN;\n",SDF=`uniform sampler2D tSD;uniform vec4 uSDa,uSDb;uniform vec2 uSDm;varying vec3 vSdP,vSdN;
 vec4 sdTri(vec3 p,vec3 w){return texture2D(tSD,p.yz)*w.x+texture2D(tSD,p.zx+vec2(.37,.11))*w.y+texture2D(tSD,p.xy+vec2(.71,.53))*w.z;}
 vec3 sdPert(vec3 sp,vec3 sn,vec2 dh,float fd){vec3 sx=dFdx(sp),sy=dFdy(sp),r1=cross(sy,sn),r2=cross(sn,sx);float det=dot(sx,r1)*fd;vec3 gr=sign(det)*(dh.x*r1+dh.y*r2);return normalize(abs(det)*sn-gr);}
@@ -182,7 +183,7 @@ vec3 sdPert(vec3 sp,vec3 sn,vec2 dh,float fd){vec3 sx=dFdx(sp),sy=dFdy(sp),r1=cr
     const hs=RB(2.7,2.7,.55,.14,sand(1),5);hs.position.z=-.78;L[6].add(hs);
     const hring=lathe([[1.22,0],[1.32,0],[1.32,.03],[1.22,.03]],M.alu(),96);hring.position.z=-.5;L[6].add(hring);
     [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(([sx,sy])=>{const s=new T.Mesh(new T.CylinderGeometry(.075,.075,.03,24),M.chrome());s.rotation.x=Math.PI/2;s.position.set(sx*1.13,sy*1.13,-.49);L[6].add(s);const sl=RB(.11,.02,.012,.005,dk,1);sl.position.set(sx*1.13,sy*1.13,-.472);sl.rotation.z=.6;L[6].add(sl)});
-    {const hf=RB(.9,.75,.02,.02,AMB(),2);hf.position.set(0,-1.7,-.9);L[6].add(hf);const hc=RB(1.0,.2,.09,.02,ICM(),2);hc.position.set(0,-2.1,-.88);L[6].add(hc);const tr=traceDecal(.8,.7,8,0);tr.position.set(0,-1.7,-.889);L[6].add(tr)}
+
     // 5: IR-filter: blauw gecoat vierkant glas in een zwart kader
     L[5].add(at(new T.Mesh(frameGeo(1.5,1.5,.08,1.24,1.24,.04,.05,.008),dk),V3(0,0,-.025)));
     {const ir=plate(1.27,1.27,.03,.05,new T.MeshPhysicalMaterial({color:0x3a7bd5,metalness:.3,roughness:.02,clearcoat:1,transparent:true,opacity:.6,envMapIntensity:2.6,emissive:0x061433}),.008);ir.userData.cubes=true;L[5].add(ir)}
@@ -236,7 +237,7 @@ vec3 sdPert(vec3 sp,vec3 sn,vec2 dh,float fd){vec3 sx=dFdx(sp),sy=dFdy(sp),r1=cr
     P[0].add(plate(w+.14,h+.14,.1,r+.07,sand(.35,{color:0x0b0b0c,clearcoat:.7,clearcoatRoughness:.25}),.02));
     // 3: paneel (uit: diep zwart glas) + COF-strip met driver
     const panel=plate(w,h,.024,r,new T.MeshPhysicalMaterial({color:0x020203,metalness:0,roughness:.03,clearcoat:.5,clearcoatRoughness:0,reflectivity:.45,envMapIntensity:.6}),.01);panel.position.z=.064;P[3].add(panel);
-    {const cof=RB(w*.3,.12,.012,.01,AMB(),2);cof.position.set(0,-h/2+.02,.05);P[3].add(cof);const dic=RB(w*.12,.04,.02,.005,ICM(),1);dic.position.set(0,-h/2+.01,.06);P[3].add(dic)}
+
     // 4: dekglas met zwart masker; reflecties komen van echte lichten
     const cg=plate(w+.1,h+.1,.028,r+.05,new T.MeshPhysicalMaterial({color:0x0b0d12,metalness:0,roughness:0,clearcoat:1,clearcoatRoughness:0,transparent:true,opacity:.22,envMapIntensity:.8,depthWrite:false}),.01);cg.position.z=.096;cg.userData.cubes=true;P[4].add(cg);
     P[4].add(decal(w-.02,h-.02,(g,W,Hh)=>{g.clearRect(0,0,W,Hh);const b=W*(front?.055:.035);g.fillStyle="rgba(14,15,18,.95)";g.beginPath();g.rect(0,0,W,Hh);g.rect(b,b*(front?1:1.1),W-2*b,Hh-2*b*(front?1:1.1));g.fill("evenodd");
@@ -256,19 +257,18 @@ vec3 sdPert(vec3 sp,vec3 sn,vec2 dh,float fd){vec3 sx=dFdx(sp),sy=dFdy(sp),r1=cr
     const emb=RB((w-.25)*.55,(h-.25)*.4,.02,.05,new T.MeshPhysicalMaterial({color:0x9ea1a7,metalness:1,roughness:.45}),2);emb.position.set(-(w-.25)*.12,.1,-.09);P[1].add(emb);
     {const foam=new T.MeshStandardMaterial({color:0x0d0d0f,roughness:1});[[-.32,.3],[.3,.3]].forEach(([fx,fy])=>{const f=RB((w-.25)*.16,(h-.25)*.18,.04,.02,foam,2);f.position.set(fx*(w-.25),fy*(h-.25),-.1);P[1].add(f)});
       for(let k=0;k<5;k++){const v=RB(.04,(h-.25)*.22,.012,.015,new T.MeshStandardMaterial({color:0x08080a,roughness:.8}),1);v.position.set(-(w-.25)*.42+k*.09,-(h-.25)*.28,-.087);P[1].add(v)}}
-    // 2: flexkabel (amber polyimide) die onderaan uitsteekt en naar achter plooit, met koperbanen, driver-IC en connectorbordje
-    const fw=Math.min(w*.34,1.3),fpc=AMB();
-    const Lf=front?.75:1.05,curve=new T.CurvePath();curve.add(new T.LineCurve3(V3(0,-h/2+.25,-.095),V3(0,-h/2-.05,-.095)));
-    curve.add(new T.QuadraticBezierCurve3(V3(0,-h/2-.05,-.095),V3(0,-h/2-.38,-.12),V3(0,-h/2-.42,-.4)));
-    curve.add(new T.LineCurve3(V3(0,-h/2-.42,-.4),V3(0,-h/2-.42,-.4-Lf)));
-    const pts=curve.getSpacedPoints(48),pos=[],idx=[];pts.forEach((p,k)=>{pos.push(-fw/2,p.y,p.z,fw/2,p.y,p.z);if(k){const a=(k-1)*2;idx.push(a,a+1,a+2,a+1,a+3,a+2)}});
-    const fg=new T.BufferGeometry();fg.setAttribute("position",new T.Float32BufferAttribute(pos,3));fg.setIndex(idx);fg.computeVertexNormals();P[2].add(new T.Mesh(fg,fpc));
-    const tr=traceDecal(fw*.92,.28,9,0);tr.position.set(0,-h/2+.1,-.0965);tr.rotation.y=Math.PI;P[2].add(tr);
-    const ic=RB(fw*.45,.04,.32,.01,ICM(),2);ic.position.set(0,-h/2-.39,-.4-Lf*.45);P[2].add(ic);
-    const cb=RB(fw*1.05,.06,.42,.02,new T.MeshPhysicalMaterial({color:0x10301f,roughness:.45,clearcoat:.6}),2);cb.position.set(0,-h/2-.42,-.4-Lf-.12);P[2].add(cb);
-    const con=RB(fw*.8,.12,.2,.02,new T.MeshPhysicalMaterial({color:0x1a1a1c,roughness:.5}),2);con.position.set(0,-h/2-.35,-.4-Lf-.12);P[2].add(con);
-    for(let k=0;k<4;k++){const c=RB(.1,.03,.06,.01,M.gold(),1);c.position.set(-fw*.42+k*fw*.28,-h/2-.38,-.4-Lf+.05);P[2].add(c)}
-    for(let k=0;k<6;k++){const c=RB(.05,.025,.03,.006,new T.MeshPhysicalMaterial({color:0x8a6a48,roughness:.5}),1);c.position.set(-fw*.3+k*fw*.12,-h/2-.395,-.4-Lf*.75);P[2].add(c)}
+    // 2: afwerking achterkant (geen flexkabel meer): verstevigingsribben, board-to-board connector met gouden pinnen, aluminiumtape, lasergravure en putjesraster
+    {const sw=w-.25,sh=h-.25,rib=brushed(.6,{color:0xa4a8ae,roughness:.42});
+      [[0,sh/2-.12,sw*.8,.05],[0,-sh/2+.12,sw*.8,.05]].forEach(([x,y,a,b])=>{const r=RB(a,b,.025,.02,rib,2);r.position.set(x,y,-.09);P[2].add(r)});
+      [-1,1].forEach(sx=>{const r=RB(.05,sh*.55,.025,.02,rib,2);r.position.set(sx*(sw/2-.12),0,-.09);P[2].add(r)});
+      const cwd=Math.min(sw*.28,1.1),cb=RB(cwd,.16,.05,.015,ICM(),2);cb.position.set(-sw*.2,-sh*.36,-.1);P[2].add(cb);
+      const np=24,pins=new T.InstancedMesh(new T.BoxGeometry(.012,.03,.01),M.gold(),np*2),pm=new T.Matrix4(),cw=cwd*.85;
+      for(let r=0;r<2;r++)for(let k=0;k<np;k++){pm.makeTranslation(-sw*.2-cw/2+k*cw/(np-1),-sh*.36+(r?.05:-.05),-.126);pins.setMatrixAt(r*np+k,pm)}P[2].add(pins);
+      const tp=RB(.3,sh*.5,.008,.01,brushed(1.4,{color:0xd2d5da,roughness:.28,normalScale:new T.Vector2(.6,.6)}),1);tp.position.set(sw/2-.34,sh*.06,-.089);P[2].add(tp);
+      const et=decal(sw*.96,sh*.96,(g,W,Hh)=>{g.clearRect(0,0,W,Hh);g.fillStyle="rgba(0,0,0,.4)";const st=W/110;for(let x=st*3;x<W-st*3;x+=st*2)for(let y=Hh*.84;y<Hh*.95;y+=st*2){g.beginPath();g.arc(x,y,st*.3,0,7);g.fill()}
+        g.fillStyle="rgba(235,238,245,.5)";g.font=`500 ${Hh*.032}px Inter,Arial,sans-serif`;g.fillText("SN 6A4F"+(front?"1":"2")+"K93R07  ·  LOT 2611  ·  MADE IN CHINA",W*.05,Hh*.07);
+        g.strokeStyle="rgba(235,238,245,.35)";g.lineWidth=Hh*.004;g.strokeRect(W*.03,Hh*.03,W*.94,Hh*.94)},0,{roughness:.55,metalness:.4});
+      et.rotation.y=Math.PI;et.position.z=-.0858;P[2].add(et)}
     G.userData={name:"screen",size:Math.max(w,h),on(){},wake(){}};
     partify(G,[{o:P[0]},{o:P[1],ex:V3(0,0,-.8)},{o:P[2],ex:V3(0,-.3,-1.45)},{o:P[3],ex:V3(0,0,.75)},{o:P[4],ex:V3(0,0,1.45)}]);
     return G}
@@ -297,9 +297,7 @@ vec3 sdPert(vec3 sp,vec3 sn,vec2 dh,float fd){vec3 sx=dFdx(sp),sy=dFdy(sp),r1=cr
     [[13.3,-4.2,0],[13.3,-2.6,0],[13.3,3.4,0],[-13.3,1.2,0],[-13.3,-3.6,0],[3.2,13.3,1],[-5.2,-13.3,1]].forEach(([x,y,r])=>{const c=new T.Group();c.add(RB(.06,.05,.045,.008,capB,2));[-1,1].forEach(sx=>{const e=RB(.022,.052,.05,.008,capE,2);e.position.x=sx*.04;c.add(e)});c.position.set(x/10,y/10,.025);c.rotation.z=r?Math.PI/2:0;P[1].add(c)});
     {const q=RB(.3,.3,.05,.012,ICM(),2);q.position.set(1.46,-1.02,.025);P[1].add(q);const xt=RB(.32,.18,.07,.025,M.chrome(),3);xt.position.set(-1.47,.55,.035);P[1].add(xt);
       for(let i=0;i<3;i++){const rs=RB(.09,.045,.03,.008,ICM(),1);rs.position.set(1.45,.72+i*.1,.015);P[1].add(rs)}
-      // flex naar de hoofdprint met connector
-      const fx=RB(1.3,.92,.016,.03,AMB(),2);fx.position.set(0,-2.06,-.1);P[1].add(fx);const ftr=traceDecal(1.1,.8,12,0);ftr.position.set(0,-2.06,-.0915);P[1].add(ftr);
-      const fc=RB(1.4,.24,.1,.02,ICM(),2);fc.position.set(0,-2.48,-.04);P[1].add(fc);const pins=new T.InstancedMesh(new T.BoxGeometry(.03,.07,.012),M.gold(),18),pm=new T.Matrix4();for(let i=0;i<18;i++){pm.makeTranslation(-.6+i*1.2/17,-2.48,.016);pins.setMatrixAt(i,pm)}P[1].add(pins)}
+}
     // 2: keramische behuizing 24×24×2 mm met holte 20,5 mm en gouden bond-pads
     const cer=sand(.6,{color:0x1d1d20,clearcoat:.3,clearcoatRoughness:.45,normalScale:new T.Vector2(.2,.2)});
     P[2].add(at(plate(2.4,2.4,.08,.08,cer,.008),V3(0,0,.04)));
@@ -311,15 +309,24 @@ vec3 sdPert(vec3 sp,vec3 sn,vec2 dh,float fd){vec3 sx=dFdx(sp),sy=dFdy(sp),r1=cr
     for(let sd=0;sd<4;sd++){rz.makeRotationZ(sd*Math.PI/2);for(let j=0;j<32;j++){im.compose(ip.set(.955,(j-15.5)*.05,.128),iq.identity(),is.set(1,1,1)).premultiply(rz);pads.setMatrixAt(pi++,im)}}P[2].add(pads);
     // 3: die 15×15 mm: actief vlak 12,6 mm, iriserend, pixelraster, pads, uitlijnkruisjes, opdruk
     P[3].add(at(plate(1.5,1.5,.04,.02,new T.MeshPhysicalMaterial({color:0x262a33,metalness:.4,roughness:.35}),.004),V3(0,0,.1)));
-    const dt=tex(2048,2048,(g,w,h)=>{const u=w/15;g.fillStyle="#262a33";g.fillRect(0,0,w,h);
-      g.globalAlpha=.25;g.strokeStyle="#3a3f4b";g.lineWidth=2;for(let i=0;i<w;i+=24){g.beginPath();g.moveTo(i,0);g.lineTo(i,h);g.stroke();g.beginPath();g.moveTo(0,i);g.lineTo(w,i);g.stroke()}g.globalAlpha=1;
-      const a0=(15-12.6)/2*u,aw=12.6*u,gr=g.createLinearGradient(a0,a0,a0+aw,a0+aw);gr.addColorStop(0,"#1d2c66");gr.addColorStop(.28,"#5b2f7c");gr.addColorStop(.52,"#1c6170");gr.addColorStop(.74,"#3d5f8a");gr.addColorStop(1,"#4d2a6e");g.fillStyle=gr;g.fillRect(a0,a0,aw,aw);
-      g.globalAlpha=.3;g.strokeStyle="#000";g.lineWidth=1.4;for(let i=a0;i<a0+aw;i+=6){g.beginPath();g.moveTo(i,a0);g.lineTo(i,a0+aw);g.stroke();g.beginPath();g.moveTo(a0,i);g.lineTo(a0+aw,i);g.stroke()}
-      g.globalAlpha=1;const sh=g.createRadialGradient(a0+aw*.32,a0+aw*.28,0,a0+aw*.32,a0+aw*.28,aw*.7);sh.addColorStop(0,"rgba(255,255,255,.22)");sh.addColorStop(1,"rgba(255,255,255,0)");g.fillStyle=sh;g.fillRect(a0,a0,aw,aw);
-      g.fillStyle="#d9dde3";for(let sd=0;sd<4;sd++){g.save();g.translate(w/2,h/2);g.rotate(sd*Math.PI/2);for(let j=0;j<32;j++){const v=(j-15.5)*.42*u;g.fillRect(w/2-.5*u,v-.1*u,.24*u,.2*u)}g.restore()}
-      g.strokeStyle="#c8ccd4";g.lineWidth=u*.06;[[1,1],[14,1],[1,14],[14,14]].forEach(([x,y])=>{g.beginPath();g.moveTo((x-.3)*u,y*u);g.lineTo((x+.3)*u,y*u);g.moveTo(x*u,(y-.3)*u);g.lineTo(x*u,(y+.3)*u);g.stroke()});
-      g.fillStyle="#8d929c";g.font=`600 ${u*.32}px Inter,Arial,sans-serif`;g.fillText("OA6 · 1/1.1\" CMOS · 2.4µm",u*1.6,u*1.05)});
-    P[3].add(at(new T.Mesh(new T.PlaneGeometry(1.5,1.5),new T.MeshPhysicalMaterial({map:dt,metalness:.75,roughness:.12,clearcoat:1,clearcoatRoughness:0,envMapIntensity:1.8})),V3(0,0,.1206)));
+    // die: donker spiegelend silicium; actief vlak met microlenzen (fijn raster) en diffractie-regenboog die met de hoek meeschuift via de omgeving
+    const dt=tex(2048,2048,(g,w,h)=>{const u=w/15;g.fillStyle="#15181f";g.fillRect(0,0,w,h);
+      g.globalAlpha=.35;g.strokeStyle="#2b303b";g.lineWidth=2;for(let i=0;i<w;i+=32){g.beginPath();g.moveTo(i,0);g.lineTo(i,h);g.stroke();g.beginPath();g.moveTo(0,i);g.lineTo(w,i);g.stroke()}g.globalAlpha=1;
+      const a0=(15-12.6)/2*u,aw=12.6*u;g.fillStyle="#070910";g.fillRect(a0,a0,aw,aw);
+      g.save();g.beginPath();g.rect(a0,a0,aw,aw);g.clip();g.globalCompositeOperation="lighter";
+      [[0,"rgba(40,90,255,.5)","rgba(150,40,220,.45)","rgba(20,200,170,.4)"],[1.1,"rgba(255,140,40,.22)","rgba(60,220,120,.25)","rgba(90,60,255,.3)"]].forEach(([ang,c1,c2,c3])=>{
+        for(let k=0;k<5;k++){const o=k*aw*.24,gr=g.createLinearGradient(a0+o,a0,a0+o+aw*.35*Math.cos(ang)+aw*.2,a0+aw*.35*Math.sin(ang)+aw*.3);
+          gr.addColorStop(0,"rgba(0,0,0,0)");gr.addColorStop(.3,c1);gr.addColorStop(.5,c2);gr.addColorStop(.7,c3);gr.addColorStop(1,"rgba(0,0,0,0)");g.fillStyle=gr;g.globalAlpha=.35;g.fillRect(a0,a0,aw,aw)}});
+      g.globalAlpha=1;g.globalCompositeOperation="source-over";
+      // microlenzen: elk pixel een klein lichtpuntje, RGGB-tint heel licht
+      const st=5;for(let y=a0;y<a0+aw;y+=st)for(let x=a0;x<a0+aw;x+=st){const ix=((x-a0)/st)&1,iy=((y-a0)/st)&1;g.fillStyle=ix&&iy?"rgba(90,120,255,.16)":(!ix&&!iy?"rgba(255,90,90,.13)":"rgba(110,255,150,.11)");g.fillRect(x+1,y+1,st-2,st-2)}
+      g.fillStyle="rgba(0,0,0,.55)";for(let y=a0;y<a0+aw;y+=st)g.fillRect(a0,y,aw,1);for(let x=a0;x<a0+aw;x+=st)g.fillRect(x,a0,1,aw);
+      g.restore();
+      g.strokeStyle="rgba(200,206,216,.55)";g.lineWidth=u*.05;g.strokeRect(a0-u*.12,a0-u*.12,aw+u*.24,aw+u*.24);
+      g.fillStyle="#cfd3da";for(let sd=0;sd<4;sd++){g.save();g.translate(w/2,h/2);g.rotate(sd*Math.PI/2);for(let j=0;j<32;j++){const v=(j-15.5)*.42*u;g.fillRect(w/2-.5*u,v-.1*u,.24*u,.2*u)}g.restore()}
+      g.strokeStyle="#c8ccd4";g.lineWidth=u*.05;[[1,1],[14,1],[1,14],[14,14]].forEach(([x,y])=>{g.beginPath();g.moveTo((x-.3)*u,y*u);g.lineTo((x+.3)*u,y*u);g.moveTo(x*u,(y-.3)*u);g.lineTo(x*u,(y+.3)*u);g.stroke()});
+      g.fillStyle="#8d929c";g.font=`600 ${u*.3}px Inter,Arial,sans-serif`;g.fillText("OA6 · 1/1.1\" CMOS · 2.4µm",u*1.6,u*.95)});
+    P[3].add(at(new T.Mesh(new T.PlaneGeometry(1.5,1.5),new T.MeshPhysicalMaterial({map:dt,metalness:.85,roughness:.07,clearcoat:1,clearcoatRoughness:0,envMapIntensity:2.2})),V3(0,0,.1206)));
     // 4: 128 golddraadjes (ball bond met lus) van die naar rand, waaierend
     const L0=.18,wc=new T.CatmullRomCurve3([V3(0,0,0),V3(.012,0,.045),V3(.06,0,.062),V3(.13,0,.04),V3(L0,0,.01)]);
     const wires=new T.InstancedMesh(new T.TubeGeometry(wc,16,.0055,5,false),M.gold(),128);let wi=0;
@@ -328,9 +335,9 @@ vec3 sdPert(vec3 sp,vec3 sn,vec2 dh,float fd){vec3 sx=dFdx(sp),sy=dFdy(sp),r1=cr
     // 5: lijmrand
     P[5].add(at(new T.Mesh(frameGeo(2.12,2.12,.07,1.97,1.97,.03,.022,.008),new T.MeshPhysicalMaterial({color:0x050506,roughness:.3,clearcoat:.8})),V3(0,0,.2)));
     // 6: dekglas 21×21×0,7 mm met paarse AR-coating
-    const cov=plate(2.1,2.1,.07,.05,new T.MeshPhysicalMaterial({color:0x9d8cff,metalness:.1,roughness:0,clearcoat:1,clearcoatRoughness:0,transparent:true,opacity:.16,envMapIntensity:2.6,depthWrite:false}),.02);cov.userData.cubes=true;P[6].add(cov);
+    const cov=plate(2.1,2.1,.07,.05,new T.MeshPhysicalMaterial({color:0xc4ccd8,metalness:.1,roughness:0,clearcoat:1,clearcoatRoughness:0,transparent:true,opacity:.1,envMapIntensity:1.6,depthWrite:false}),.02);cov.userData.cubes=true;P[6].add(cov);
     const arT=tex(512,512,(g,w,h)=>{const gr=g.createLinearGradient(0,h,w,0);gr.addColorStop(0,"rgba(120,90,255,0)");gr.addColorStop(.36,"rgba(140,100,255,.55)");gr.addColorStop(.5,"rgba(80,200,225,.35)");gr.addColorStop(.62,"rgba(150,110,255,.5)");gr.addColorStop(1,"rgba(120,90,255,0)");g.fillStyle=gr;g.fillRect(0,0,w,h)});
-    P[6].add(at(new T.Mesh(new T.PlaneGeometry(2.04,2.04),new T.MeshBasicMaterial({map:arT,transparent:true,opacity:.22,blending:T.AdditiveBlending,depthWrite:false})),V3(0,0,.036)));
+    P[6].add(at(new T.Mesh(new T.PlaneGeometry(2.04,2.04),new T.MeshBasicMaterial({map:arT,transparent:true,opacity:.08,blending:T.AdditiveBlending,depthWrite:false})),V3(0,0,.036)));
     P[6].position.z=.257;
     G.userData={name:"sensor",size:3.4};
     partify(G,[{o:P[2]},{o:P[1],ex:V3(0,0,-.7),rz:-.35},{o:P[0],ex:V3(0,0,-1.25),rz:-.6},{o:P[3],ex:V3(0,0,.55),rz:.3},{o:P[4],ex:V3(0,0,.9),rz:.5},{o:P[5],ex:V3(0,0,1.2),rz:.7},{o:P[6],ex:V3(0,0,1.65),rz:.95}]);

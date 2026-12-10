@@ -820,13 +820,14 @@ vec3 sdPert(vec3 sp,vec3 sn,vec2 dh,float fd){vec3 sx=dFdx(sp),sy=dFdy(sp),r1=cr
   let guard=setTimeout(skip,20000);
   A6THREE(true).then(()=>Promise.race([document.fonts&&document.fonts.load?Promise.all([document.fonts.load("500 40px Inter"),document.fonts.load("700 40px Inter")]).catch(()=>0):0,new Promise(r=>setTimeout(r,1500))])).then(run).catch(e=>{console.error("intro",e&&e.stack||e);skip()});
 
+  // tekst = exact wat de stem zegt (typt mee met de stem)
   const SPECS=[
-    {t:"Lens",h:"f/2.0 tot f/4.0",p:"Het eerste meebewegende diafragma in een DJI-actiecamera. 155° beeldhoek."},
-    {t:"Sensor",h:"1/1.1 inch",p:"Vierkante sensor met pixels van 2,4 μm en tot 13,5 stops dynamisch bereik."},
-    {t:"Batterij",h:"1950 mAh",p:"Tot 240 minuten filmen. Werkt van -20 °C tot 45 °C."},
-    {t:"Schermen",h:"1,46″ + 2,5″",p:"Een scherm voor en achter, allebei tot 800 nits."},
-    {t:"Opslag",h:"50 GB + 128 GB",p:"50 GB vrij van de 64 GB aan boord, plus de SanDisk microSD van 128 GB uit het lijstje. Uit te breiden tot 1 TB."},
-    {t:"",h:"Osmo Action 6",p:"4K tot 120 fps · 1/1.1″ sensor · waterdicht tot 20 m · 149 g"}];
+    {t:"Lens",h:"f/2.0 – f/4.0",p:"It starts with the glass. A variable aperture, from 2.0 to 4.0. A field of view of 155°."},
+    {t:"Sensor",h:"1/1.1-inch",p:"Behind it, a sensor of 1/1.1 inch. Pixels of 2.4 µm. 13.5 stops of dynamic range."},
+    {t:"Battery",h:"240 min",p:"A high-capacity battery, built for the long ride. Up to 240 minutes of recording. From −20 °C to 45 °C."},
+    {t:"Screens",h:"1.46″ + 2.5″",p:"Two screens. 1.46 inches on the front. 2.5 inches on the back. 800 nits of brightness."},
+    {t:"Storage",h:"50 GB + 128 GB",p:"50 GB of storage on board. Plus a memory card of 128 GB. Expandable up to 1 TB."},
+    {t:"",h:"Osmo Action 6",p:"Built for every ride."}];
   // ---- tijdlijn (s) ----
   // productreis: de camera glijdt rustig naar voren langs de onderdelen. Elk onderdeel komt uit het donker tevoorschijn in een lichtveeg (geen blokjes, geen cuts),
   // TV = de glijvlucht naar het volgende onderdeel, H = rustig moment (onderdeel rechts, tekst links)
@@ -1101,7 +1102,7 @@ vec3 sdPert(vec3 sp,vec3 sn,vec2 dh,float fd){vec3 sx=dFdx(sp),sy=dFdy(sp),r1=cr
       cap.className="cap "+(k===5?"fin":CAPC[k]);
       cap.innerHTML=(sp.t?`<span class="t">${sp.t}</span>`:"")+`<span class="h"><em></em><u></u></span><span class="p"><em></em></span>`;
       tyH=cap.querySelector(".h em");tyP=cap.querySelector(".p em");cap.classList.add("on")}
-    function type(t){if(lastK<0)return;const sp=SPECS[lastK],d=t-capT;const nh=Math.floor(cl(d/.032,0,sp.h.length)),np=Math.floor(cl((d-.032*sp.h.length-.12)/.01,0,sp.p.length));
+    function type(t){if(lastK<0)return;const sp=SPECS[lastK],d=t-capT;const nh=Math.floor(cl(d/.032,0,sp.h.length)),vs=lastK<5?A[lastK]+1.0:FD+2.75,vd=lastK<5?VO[lastK]:1.9,np=Math.floor(cl((t-vs)/vd,0,1)*sp.p.length);
       const hs=sp.h.slice(0,nh),ps=sp.p.slice(0,np);if(tyH.textContent!==hs)tyH.textContent=hs;if(tyP.textContent!==ps)tyP.textContent=ps;cap.classList.toggle("typing",np<sp.p.length)}
 
     // ---- frame ----
@@ -1178,7 +1179,7 @@ vec3 sdPert(vec3 sp,vec3 sn,vec2 dh,float fd){vec3 sx=dFdx(sp),sy=dFdy(sp),r1=cr
         glint.visible=gA>.01;if(glint.visible){if(t<F0){const L=IT[0];gp.set(0,0,L.zf).applyMatrix4(L.MD)}else gp.set(ANC.lens.p.x,ANC.lens.p.y,ANC.lens.p.z+.62).applyMatrix4(camG.matrixWorld);
           glint.position.copy(gp);glint.scale.set(4*gA,1*gA,1)}}
       // captions: tekst links terwijl het onderdeel rechts staat
-      let k=-1;for(let i=0;i<5;i++)if(t>=A[i]+SL[i].TV-.1&&t<A[i]+SL[i].E+.45)k=i;if(t>=FD-.2&&t<OUT0+.35)k=5;
+      let k=-1;for(let i=0;i<5;i++)if(t>=A[i]+.9&&t<A[i]+SL[i].E+.45)k=i;if(t>=FD-.2&&t<OUT0+.35)k=5;
       if(k!==lastK)show(k,t);type(t);
       // outro: de pagina komt zacht van de randen binnen terwijl de camera uiteenvalt (geen zwart beeld ertussen)
       {let mk="none";if(t>OUT0+.15){const y=125*(1-eio((t-OUT0-.15)/1.85)),x=Math.max(0,y-48);mk=`radial-gradient(circle at 50% 44%,#000 ${x.toFixed(2)}vmax,transparent ${y.toFixed(2)}vmax)`}

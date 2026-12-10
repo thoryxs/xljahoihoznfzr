@@ -81,13 +81,15 @@ html.intro-on #intro{font-family:Inter,"Helvetica Neue",system-ui,sans-serif;fon
 #introcap .h em,#introcap .p em{font-style:normal}
 #introcap:not(.typing) .h u{opacity:0;animation:none}
 @keyframes car{50%{opacity:0}}
-#introcap.fin{left:50%;top:auto;bottom:11vh;transform:translateX(-50%);text-align:center;align-items:center;max-width:90vw}
+#introcap.fin{left:50%;top:auto;bottom:4vh;transform:translateX(-50%);text-align:center;align-items:center;max-width:90vw}
 #introcap span{display:block;opacity:0;transform:translateY(18px);transition:opacity .7s cubic-bezier(.2,.8,.2,1),transform .9s cubic-bezier(.2,.8,.2,1)}
 #introcap.on span{opacity:1;transform:none}
 #introcap.on span:nth-child(2){transition-delay:.08s}#introcap.on span:nth-child(3){transition-delay:.18s}
 #introcap .t{font-size:12px;font-weight:400;color:#8e8e94;letter-spacing:.22em;text-transform:uppercase}
 #introcap .h{font-size:clamp(38px,4.8vw,82px);font-weight:300;color:#f4f4f6;letter-spacing:-.03em;line-height:1.02}
-#introcap.fin .h{font-size:clamp(46px,6.4vw,110px)}
+#introcap.fin .h{font-size:clamp(38px,4.4vw,80px)}
+#introcap.fin .h{white-space:nowrap}
+@media(max-width:720px){#introcap.fin{bottom:14vh}#introcap.fin .h{font-size:10vw}#introcap.fin .p{max-width:80vw}}
 #introcap .p{font-size:clamp(14px,1.15vw,17px);font-weight:300;color:#9c9ca2;line-height:1.6;max-width:32ch}
 #introcap.fin .p{max-width:none}
 @media(max-width:720px){#introcap.left,#introcap.right,#introcap.mid{left:7vw;right:7vw;top:auto;bottom:13vh;transform:none;text-align:center;align-items:center;max-width:none}}

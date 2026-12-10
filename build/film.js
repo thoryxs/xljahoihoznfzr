@@ -99,10 +99,10 @@ function sweep(c,u,a,b,from,to,w,inten,len=14){const x=(u-a)/(b-a);strip.intensi
 function state(t){hideAll();let k=-1;for(let i=0;i<SH.length;i++)if(t>=SH[i][1])k=i;
   FADE=1;EXPO=1;APT=0;OFX=0;
   if(k<0){C.position.set(0,0,10);C.lookAt(O);FADE=0;return}
-  const[name,a,b]=SH[k],u=t-a,D=b-a;FADE=ss(0,.55,u)*(1-ss(D-.35,D,u));if(k<5)OFX=(k%2?-1:1)*.09*ss(.9,2.4,u)*(window.__portrait?0:1);
+  const[name,a,b]=SH[k],u=t-a,D=b-a;FADE=ss(0,.55,u)*(1-ss(D-.35,D,u));if(k<5)OFX=(k%2?-1:1)*(k===0?.2:.09)*ss(.9,2.4,u)*(window.__portrait?0:1);
   if(name==="lens"){const g=SO.lens;g.visible=true;g.rotation.set(.05,-.35+u*.05,0);SO.lens.userData.m.userData.aperture(.35+.6*eio((u-2.9)/.9));
     lights(O,{key:.5+1.0*ss(.3,2.5,u),rim:5,rim2:2.2,env:.25+.75*ss(.2,2.8,u)});sweep(O,u,.4,3.4,[-8,2.5,5],[8,2.5,5],1.2,8.1);
-    const m=eio(u/3.0),pb=eio((u-2.2)/2.6);v1.set(lerp(1.35,0,pb),lerp(.9,0,pb),lerp(.5,.3,pb));CL.copy(v1);
+    const m=eio(u/2.2),pb=eio((u-1.3)/2.4);v1.set(lerp(1.35,0,pb),lerp(.9,0,pb),lerp(.5,.3,pb));CL.copy(v1);
     orb(v1,lerp(-1.25,-.55,m)+.35*pb,lerp(.3,.12,m),lerp(3.4,3.9,m)+5.2*pb-1.0*ss(4.3,D,u),CP);FOC=CP.distanceTo(V(lerp(1.35,0,pb),lerp(.9,0,pb),lerp(.9,1.2,pb)));APT=lerp(48,20,pb);
     kick.intensity=40*Math.pow(Math.sin(Math.PI*cl((u-3.3)/1.2)),2);kick.position.set(1.4,1.2,4);
     glow(GL[0],V(-.35,.35,1.5),1.4,.9*Math.pow(Math.sin(Math.PI*cl((u-4.5)/.8)),3),4);bg(O,.06);dust(O,.6,t)}
@@ -151,7 +151,7 @@ function fin(u,t){rig.visible=true;rig.position.set(0,2.36,0);
   // camera: lange zijwaartse travelling langs de rij (bullet-time), dan terug naar een lage heldenhoek
   const a1=lerp(-1.55,-.6,sm5(u/6.4)),d1=lerp(19,17,sm5(u/6.4)),y1=lerp(.35,.1,u/6.4);
   const w=sm5((u-5.6)/2.2),az=lerp(a1,.42+u*.01,w),el=lerp(y1,.06,w),d=lerp(d1,17.5-(u-7.8)*.2,w);
-  orb(ctr,az,el,d,CP);CL.copy(ctr);CL.y-=.15*w;FOC=CP.distanceTo(ctr);APT=lerp(14,9,w);bg(ctr,.07);dust(ctr,.35,t);
+  orb(ctr,az,el,d+2.6*ss(7.5,10,u),CP);CL.copy(ctr);CL.y-=.55*w*ss(6.5,9,u);FOC=CP.distanceTo(ctr);APT=lerp(14,9,w);bg(ctr,.07);dust(ctr,.35,t);
   EXPO=1;FADE=Math.min(FADE,1-ss(11.1,11.6,u))}
 // ---------- post ----------
 const rtS=new T.WebGLRenderTarget(RW,RH,{type:T.HalfFloatType,format:T.RGBAFormat});rtS.depthTexture=new T.DepthTexture(RW,RH);rtS.depthTexture.type=T.UnsignedIntType;

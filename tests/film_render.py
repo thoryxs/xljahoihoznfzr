@@ -19,7 +19,8 @@ async def main():
   fr=list(range(int(T0*FPS),int(end*FPS)))
   await asyncio.gather(*[worker(k,fr[k::WK]) for k in range(WK)])
   return fr[0]
-shutil.rmtree(D,ignore_errors=True);os.makedirs(D)
+if not os.environ.get('KEEP'):shutil.rmtree(D,ignore_errors=True)
+os.makedirs(D,exist_ok=True)
 t=time.time();st=asyncio.run(main());print('render',round(time.time()-t))
-subprocess.run(['ffmpeg','-y','-loglevel','error','-framerate',str(FPS),'-start_number',str(st),'-i',f'{D}/f%05d.png','-c:v','libx264','-preset','slow','-pix_fmt','yuv420p','-crf',os.environ.get('CRF','18'),'-movflags','+faststart',OUT])
+subprocess.run(['ffmpeg','-y','-loglevel','error','-framerate',str(FPS),'-start_number',str(0 if os.environ.get('KEEP') else st),'-i',f'{D}/f%05d.png','-c:v','libx264','-preset','slow','-pix_fmt','yuv420p','-crf',os.environ.get('CRF','18'),'-movflags','+faststart',OUT])
 print('ok',OUT)

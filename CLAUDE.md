@@ -19,7 +19,7 @@ Thor (Gent, freelance dev) maakt een kerst-verlanglijstsite voor zijn ouders: DJ
 
 ## Site-inhoud (niet weglaten)
 - Header "Wat ik graag zou hebben", sectie "Alleen als het past", geen totaalprijs. Donker design 1.
-- Hero: Blender-render van camera op rots-sokkel in scherpe bergen, sleepbaar draaien (60 frames, snapping), knoppen Voorkant/Zijkant/Achterkant.
+- Hero (dec 2026, studiostijl van de intro): camera uit de film (`build/film.js`, `window.__spin`/`__cam`/`__nobar`) op zwarte spiegelvloer, 60 turntable-frames in `assets/tt3/` (render: film_look.py met `FILM.frame(38.8,6)` op 1800x1200), sleepbaar draaien met snapping, knoppen Voorkant/Zijkant/Achterkant, zoeker-hoekjes (REC · 4K 120 FPS), "Bekijk in 3D"-modus. Stijl: zwart, Inter licht, dunne lijnen, genummerde kaarten; sneeuw vervangen door zachte stofdeeltjes. Stijl staat in `build/site.css` (door integrate.py achteraan ingevoegd). Vroeger: Blender-camera op rots-sokkel in sneeuwbergen (`assets/tt2/`).
 - Specs-strip: 155°, F2.0 tot 4.0, 2 schermen, Helm en stuur.
 - Links (op voorraad):
   - Camera: https://www.coolblue.be/nl/product/971931/dji-osmo-action-6-standard-combo.html

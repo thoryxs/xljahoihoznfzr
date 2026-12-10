@@ -124,14 +124,14 @@ function state(t){hideAll();let k=-1;for(let i=0;i<SH.length;i++)if(t>=SH[i][1])
 // finale: onderdelen zweven in één lijn langs de lens-as (traag, bullet-time), schuiven met een klik in elkaar, een lichtscan vormt de behuizing, held-shot op een spiegelvloer
 const SN=[5,4,3,2,1,0];   // volgorde van inschuiven: achterscherm eerst, lens als laatste
 function fin(u,t){rig.visible=true;rig.position.set(0,2.36,0);
-  const spin=u<7.2?-.55+u*.035:-.55+7.2*.035+(u-7.2)*.03;rig.rotation.set(0,spin,0);rig.updateMatrixWorld(true);
+  const spin=window.__spin!=null?window.__spin:u<7.2?-.55+u*.035:-.55+7.2*.035+(u-7.2)*.03;rig.rotation.set(0,spin,0);rig.updateMatrixWorld(true);
   const ctr=V(0,2.36,0);
   // inschuiven
   let lastSnap=0;
   FP.forEach((f,i)=>{const j=SN.indexOf(i),ts=3.6+j*.42,x=(u-ts)/.5,e=x<=0?0:x>=1?1:1-Math.pow(1-x,4),spread=(1-e)*1.0,o=f.o;
     o.position.copy(f.p);o.position.z+=f.z*spread;o.position.y+=Math.sin(u*.9+i*1.3)*.08*(1-e);
     q1.setFromEuler(f.r);e1.set(.14*(1-e)*Math.sin(i*2.1+u*.3),.2*(1-e)*Math.cos(i*1.7+u*.25),0);o.quaternion.copy(q1).multiply(new T.Quaternion().setFromEuler(e1));o.scale.setScalar(f.s);
-    o.visible=!(o.userData.inside&&u>6.2+.3);
+    o.visible=!(o.userData.inside&&u>6.2+.3&&!(window.__spin!=null&&f.k==="screen"));
     // spoor: dunne lichtstreep tijdens het inschuiven
     const m=TR[i];if(x>0&&x<1.6){const a=x<1?Math.sin(Math.PI*x)*.9:0;v1.copy(f.p);v1.z+=f.z*1.0;v1.applyMatrix4(rig.matrixWorld);v2.copy(o.position).applyMatrix4(rig.matrixWorld);
       m.visible=a>0;if(m.visible){nn.subVectors(v2,v1);const L=nn.length();m.position.addVectors(v1,v2).multiplyScalar(.5);m.scale.set(L+.4,.05,1);nn.normalize();
@@ -152,7 +152,9 @@ function fin(u,t){rig.visible=true;rig.position.set(0,2.36,0);
   const a1=lerp(-1.55,-.6,sm5(u/6.4)),d1=lerp(19,17,sm5(u/6.4)),y1=lerp(.35,.1,u/6.4);
   const w=sm5((u-5.6)/2.2),az=lerp(a1,.42+u*.01,w),el=lerp(y1,.06,w),d=lerp(d1,17.5-(u-7.8)*.2,w);
   orb(ctr,az,el,d+2.6*ss(7.5,10,u),CP);CL.copy(ctr);CL.y-=.55*w*ss(6.5,9,u);FOC=CP.distanceTo(ctr);APT=lerp(14,9,w);bg(ctr,.07);dust(ctr,.35,t);
-  EXPO=1;FADE=Math.min(FADE,1-ss(11.1,11.6,u))}
+  EXPO=1;FADE=Math.min(FADE,1-ss(11.1,11.6,u))
+  // site-turntable: vaste studio-opstelling, geen sweep/glinster
+  if(window.__spin!=null){const k=window.__cam||[.5,.08,13,.35];strip.intensity=0;GL.forEach(m=>m.visible=false);orb(ctr,k[0],k[1],k[2],CP);CL.copy(ctr);CL.y-=k[3];FOC=CP.distanceTo(ctr);APT=window.__apt??6;FADE=1}}
 // ---------- post ----------
 const rtS=new T.WebGLRenderTarget(RW,RH,{type:T.HalfFloatType,format:T.RGBAFormat});rtS.depthTexture=new T.DepthTexture(RW,RH);rtS.depthTexture.type=T.UnsignedIntType;
 const rtA=new T.WebGLRenderTarget(RW,RH,{type:T.FloatType,format:T.RGBAFormat}),rtB=new T.WebGLRenderTarget(RW,RH,{type:T.HalfFloatType,format:T.RGBAFormat});
@@ -184,7 +186,7 @@ function frame(t,N=8,fps=24){const sh=.5/fps;R.setRenderTarget(rtA);R.setClearCo
   for(const s of order){const ts=t+((s+.5)/N-.5)*sh;state(ts);const jx=((s*0.618)%1-.5),jy=((s*0.382+.31)%1-.5);C.setViewOffset(RW,RH,jx-OFX*RW,jy,RW,RH);C.updateProjectionMatrix();
     R.setRenderTarget(rtS);R.setClearColor(0,1);R.clear();R.render(S,C);accQ.material.uniforms.w.value=1/N;R.setRenderTarget(rtA);accQ.render(R)}
   C.clearViewOffset();const u=dofQ.material.uniforms;u.foc.value=FOC;u.ap.value=window.__nodof?0:APT*RH/1080;u.nr.value=C.near;u.fr.value=C.far;R.setRenderTarget(rtB);dofQ.render(R);
-  bloom.render(R,null,rtB,0,false);const g=gradeQ.material.uniforms;g.fade.value=FADE;g.ex.value=EXPO*1.05;g.ti.value=t;g.bar.value=BAR;R.setRenderTarget(null);gradeQ.render(R)}
+  bloom.render(R,null,rtB,0,false);const g=gradeQ.material.uniforms;g.fade.value=FADE;g.ex.value=EXPO*1.05;g.ti.value=t;g.bar.value=window.__nobar?0:BAR;R.setRenderTarget(null);gradeQ.render(R)}
 window.FILM={frame,END,state,R,S,C,SO,FP};
 window.FILM_READY=true;
 })();

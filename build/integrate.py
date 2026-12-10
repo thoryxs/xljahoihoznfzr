@@ -5,12 +5,12 @@ def rep(a,b):
     global s
     assert a in s,a[:70]; s=s.replace(a,b,1)
 fr=[]
-for f in sorted(glob.glob('assets/tt2/f*.webp')):
+for f in sorted(glob.glob('assets/tt3/f*.webp')):
     im=Image.open(f).convert('RGB'); b=io.BytesIO(); im.save(b,'WEBP',quality=84,method=6); fr.append("data:image/webp;base64,"+base64.b64encode(b.getvalue()).decode())
 print(len(fr), sum(len(x) for x in fr)//1024,'KB')
 # markup
-s=re.sub(r'<div class="scene" id="scene"><div class="art" id="art">.*?</div></div>','<div class="scene" id="scene"><div class="art" id="art"><img class="bgi" id="hbg" alt="" aria-hidden="true"><canvas class="tt" id="tt" aria-label="DJI Osmo Action 6 op een besneeuwde rots, sleep om te draaien"></canvas></div></div>',s,count=1,flags=re.S)
-rep('<div class="mist" id="mist" aria-hidden="true"></div><div class="grain" aria-hidden="true"></div><canvas id="stage" aria-label="3D-model van de DJI Osmo Action 6, sleep om te draaien"></canvas>','<div class="grain" aria-hidden="true"></div>')
+s=re.sub(r'<div class="scene" id="scene"><div class="art" id="art">.*?</div></div>','<div class="scene" id="scene"><canvas class="tt" id="tt" aria-label="DJI Osmo Action 6 in de studio, sleep om te draaien"></canvas></div>',s,count=1,flags=re.S)
+rep('<div class="mist" id="mist" aria-hidden="true"></div><div class="grain" aria-hidden="true"></div><canvas id="stage" aria-label="3D-model van de DJI Osmo Action 6, sleep om te draaien"></canvas>','<div class="grain" aria-hidden="true"></div><div class="hud" aria-hidden="true"><i></i><i></i><i></i><i></i><span class="rec">REC</span><span class="fmt">4K · 120 FPS</span></div>')
 s=re.sub(r'\.bgi\{[^}]*\}','.bgi{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}',s,count=1)
 s=s.replace('.hero.live .views{display:flex}','.views{display:flex}',1)
 css='''.tt{position:absolute;left:44%;top:26%;width:34%;height:60%;-webkit-mask-image:linear-gradient(90deg,transparent,#000 9%,#000 91%,transparent),linear-gradient(transparent,#000 10%,#000 92%,transparent);-webkit-mask-composite:source-in;mask-image:linear-gradient(90deg,transparent,#000 9%,#000 91%,transparent),linear-gradient(transparent,#000 10%,#000 92%,transparent);mask-composite:intersect}
@@ -19,13 +19,14 @@ rep("@media(max-width:1000px)",css+"@media(max-width:1000px)")
 # scripts: replace tilt + model3d with turntable
 i=s.index('(function tilt(){'); k=s.index('let sy=0;addEventListener')
 js=r'''(function turn(){
-  const sc=document.getElementById("scene"),art=document.getElementById("art"),bg=document.getElementById("hbg"),cv=document.getElementById("tt"),g=cv.getContext("2d");
-  bg.src=HEROBG;
-  function fit(){const W=sc.clientWidth,H=sc.clientHeight,r=2.4;let w=Math.max(W,H*r),h=w/r;const cl=(v,a,b)=>Math.min(b,Math.max(a,v));const mob=innerWidth<720;const left=mob?(W-w)*.5:cl(W*.56-ANC.x*w,W-w,0),top=mob?(H-h)*.5:cl(H*.8-ANC.y*h,H-h,0);art.style.width=w+"px";art.style.height=h+"px";art.style.left=left+"px";art.style.top=top+"px";
-    const d=Math.min(devicePixelRatio||1,2);cv.width=Math.round(cv.clientWidth*d);cv.height=Math.round(cv.clientHeight*d);g.imageSmoothingQuality='high';draw(true)}
+  const sc=document.getElementById("scene"),cv=document.getElementById("tt"),g=cv.getContext("2d");
+  // frames: 1200x800, camera rond (.5,.42); zoom en plaats per schermbreedte
+  function fit(){const d=Math.min(devicePixelRatio||1,2);cv.width=Math.round(cv.clientWidth*d);cv.height=Math.round(cv.clientHeight*d);g.imageSmoothingQuality='high';draw(true)}
   const N=FR.length,imgs=FR.map(u=>{const i=new Image();i.decoding="async";i.src=u;i.onload=()=>draw(true);return i});
-  let pos=0,target=0,dr=false,lx=0,acc=0,vel=0,shown=-1;
-  function draw(force){const i=((Math.round(pos)%N)+N)%N,A=imgs[i];if(!A.complete||!A.naturalWidth)return;if(i===shown&&!force)return;shown=i;g.clearRect(0,0,cv.width,cv.height);g.drawImage(A,0,0,cv.width,cv.height)}
+  let pos=0,target=0,dr=false,lx=0,vel=0,shown=-1;
+  function draw(force){const i=((Math.round(pos)%N)+N)%N,A=imgs[i];if(!A.complete||!A.naturalWidth)return;if(i===shown&&!force)return;shown=i;
+    const W=cv.width,H=cv.height,mob=innerWidth<720,iw=mob?Math.min(.74*W/.367,.6*H/.292):Math.min(.52*W/.367,.42*H/.292),ih=iw*A.naturalHeight/A.naturalWidth,ox=mob?.5:.55,oy=mob?.5:.52;
+    g.fillStyle="#000";g.fillRect(0,0,W,H);g.drawImage(A,W*ox-.51*iw,H*oy-.46*ih,iw,ih)}
   sc.addEventListener("pointerdown",e=>{dr=true;lx=e.clientX;vel=0;sc.setPointerCapture(e.pointerId);setOn(null)});
   addEventListener("pointerup",()=>{dr=false});
   sc.addEventListener("pointermove",e=>{if(!dr)return;const d=(e.clientX-lx)*N/900;lx=e.clientX;target-=d;pos=target;vel=-d;draw()});
@@ -39,6 +40,17 @@ js=r'''(function turn(){
 })();
 '''
 s=s[:i]+js+s[k:]
+rep('document.getElementById("hbg").src=HEROBG;\n','')
+s=re.sub(r'const CUT="[^"]*";\n','',s,count=1);s=re.sub(r'const HEROBG="[^"]*";\n','',s,count=1)
+LG0='data:image/png;base64,'+base64.b64encode(open('tests/logo_mask.png','rb').read()).decode()
+s=re.sub(r'<a class="logo" href="#top"><svg.*?</svg>','<a class="logo" href="#top"><b class="lg" role="img" aria-label="DJI"></b><i></i>',s,count=1,flags=re.S)
+rep('</style>\n</head>',open('build/site.css').read()+':root{--lg:url(%s)}\n</style>\n</head>'%LG0)
+s=re.sub(r'<meta name="claude:search" content="[^"]*">','<meta name="claude:search" content="Mijn Verlanglijst: een donkere, minimalistische productpagina in studiostijl voor een DJI Osmo Action 6 actiecamera, met een draaibare camera op een spiegelvloer, een filmische intro en een rij accessoires (stuurklem, adapter, batterij, microSD, veiligheidskoordje) met winkel-links.">',s,count=1)
+# sneeuw -> zachte stofdeeltjes zoals in de film
+rep('add("far",150);add("mid",90);add("flake",34);add("bokeh",7)','add("far",28);add("mid",6)')
+rep('p.vy+=(p.v-p.vy)*.05*dt;','p.vy+=(p.v*.12-p.vy)*.05*dt;')
+rep('const wind=(gust*.35+.12)*(.5+p.z*.5)+sway*(.25+p.z*.15);','const wind=((gust*.35+.12)*(.5+p.z*.5)+sway*(.25+p.z*.15))*.25;')
+rep('g.globalAlpha=a;','g.globalAlpha=a*.32;')
 s=s.replace('<script>const ANC=','<script>const FR=%s;\nconst A6GLB="%s";\nconst ANC='%(json.dumps(fr),base64.b64encode(open('blender/action6.glb','rb').read()).decode()),1)
 
 G=base64.b64encode(open('blender/action6.glb','rb').read()).decode()

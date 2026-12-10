@@ -45,9 +45,11 @@ G=base64.b64encode(open('blender/action6.glb','rb').read()).decode()
 intro=open('build/parts.js').read()+'\n'+open('build/parts2.js').read()+'\n'+open('build/intro4.js').read()+'\n'+open('build/cammode.js').read()
 import os
 VSRC=os.environ.get('VSRC','intro.mp4')
+LG='data:image/png;base64,'+base64.b64encode(open('tests/logo_mask.png','rb').read()).decode()
 rep('</head>','<script>try{if(localStorage.getItem("a6-intro")!=="1"&&!matchMedia("(prefers-reduced-motion:reduce)").matches)document.documentElement.classList.add("intro-on")}catch(e){document.documentElement.classList.add("intro-on")}</script>\n</head>')
-rep('<body>','<body>\n<div id="intro" aria-hidden="true"><canvas id="introcv"></canvas><div id="intropres"><b>DJI</b><span>presents</span></div><div id="introcap" class="cap"></div><span class="skip">Klik om over te slaan</span></div>')
+rep('<body>','<body>\n<div id="intro" aria-hidden="true"><canvas id="introcv"></canvas><div id="intropres"><b class="lg" role="img" aria-label="DJI"></b><span>presents</span></div><div id="introcap" class="cap"></div><span class="skip">Klik om over te slaan</span></div>')
 icss=""" #intro{display:none}
+#intropres span{align-self:center}\n#intropres b.lg{display:inline-block;height:clamp(62px,8.8vw,140px);aspect-ratio:481/288;align-self:center;-webkit-background-clip:border-box;background-clip:border-box;-webkit-mask:url(LGURL) center/contain no-repeat;mask:url(LGURL) center/contain no-repeat}
 html.intro-on{overflow:hidden}
 html.intro-on nav{z-index:210;animation:navin 1.1s cubic-bezier(.2,.8,.2,1) .5s both}
 html.intro-on #snow{z-index:205;opacity:.75}
@@ -84,7 +86,7 @@ html.intro-on #intro{font-family:Inter,"Helvetica Neue",system-ui,sans-serif;fon
 #introcap.fin .p{max-width:none}
 @media(max-width:720px){#introcap.left,#introcap.right,#introcap.mid{left:7vw;right:7vw;top:auto;bottom:13vh;transform:none;text-align:center;align-items:center;max-width:none}}
 """
-rep("@media(max-width:1000px)",icss+"@media(max-width:1000px)")
+rep("@media(max-width:1000px)",icss.replace("LGURL",LG)+"@media(max-width:1000px)")
 s=s.replace('(function loop(){requestAnimationFrame(loop);if(dr)return;','(function loop(){requestAnimationFrame(loop);if(dr||document.documentElement.classList.contains("intro-on"))return;',1)
 s=s.replace('(function t(now){requestAnimationFrame(t);','(function t(now){requestAnimationFrame(t);if(document.documentElement.classList.contains("intro-on")){last=now;return}',1) #INTROPAUSE
 s=s.replace('let sy=0;addEventListener','%s\nlet sy=0;addEventListener'%(intro,),1)

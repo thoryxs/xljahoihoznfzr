@@ -24,7 +24,7 @@
   {let a=PRES;SL.forEach(s=>{A.push(a);s.TH=s.TV;s.E=s.TV+s.H;a+=s.E})}
   // finale: aanvliegen -> alle blokjes stromen samen en de camera bouwt van onder naar boven op terwijl we er traag rond draaien -> held -> uiteenvallen, pagina komt binnen
   const F0=A[4]+SL[4].E,FT1=F0+1.5,FR=F0+2.3,FRd=3.4,FD=FR+FRd+.15,OUT0=FD+4.6,OUTd=1.5,END=OUT0+2.1;
-  const CAPC=["left","left","left","left","left"];
+  const CAPC=["left","right","left","right","left"],SIDE=[1,-1,1,-1,1];
   // productreis in de diepte: elk onderdeel op zijn eigen plek langs -z, de camera vliegt naar voren
   const DZ=30;
   const cl=(v,a=0,b=1)=>Math.min(b,Math.max(a,v)),ease=t=>{t=cl(t);return 1-Math.pow(1-t,3)},eio=t=>{t=cl(t);return t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2},ss=(a,b,x)=>{const t=cl((x-a)/(b-a));return t*t*(3-2*t)},sm5=t=>{t=cl(t);return t*t*t*(t*(t*6-15)+10)};
@@ -73,7 +73,7 @@
       fragmentShader:`uniform sampler2D tDiffuse;uniform float uT,uFade;varying vec2 v;
       vec3 aces(vec3 x){return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}
       float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
-      void main(){vec2 d=v-.5;float k=dot(d,d);vec2 o=d*.002*(.3+k*2.);vec3 c=vec3(texture2D(tDiffuse,v+o).r,texture2D(tDiffuse,v).g,texture2D(tDiffuse,v-o).b);
+      void main(){vec2 d=v-.5;float k=dot(d,d);vec2 o=d*.0007*(.3+k*2.);vec3 c=vec3(texture2D(tDiffuse,v+o).r,texture2D(tDiffuse,v).g,texture2D(tDiffuse,v-o).b);
         vec3 st=vec3(0.);for(int i=1;i<=12;i++){float f=float(i),w=exp(-f*.28);vec2 q=vec2(f*.011,0.);st+=(max(texture2D(tDiffuse,v+q).rgb-1.2,0.)+max(texture2D(tDiffuse,v-q).rgb-1.2,0.))*w;}
         
         c=aces(c*.85);c=pow(c,vec3(1./2.2));c*=1.-smoothstep(.12,.8,k)*.7;c+=(h(v*1800.+fract(uT*7.))-.5)*.02;gl_FragColor=vec4(c*uFade,1.);}`});
@@ -167,11 +167,12 @@
     CF.forEach(c=>c.noex=1);
     const IT=[lensM,P.sensor(),P.battery(),P.screen(5.7,3.3,.06),P.screen(2.5,2.6,.06,true),P.sd()].map((m,i)=>mkItem(m,CF[i]));
     const SLOT=[0,1,2,3,3,4],SLI=[0,1,2,3,5];
+    IT[1].model.traverse(o=>{if(o.isMesh)[].concat(o.material).forEach(m=>{m.envMapIntensity=(m.envMapIntensity==null?1:m.envMapIntensity)*.5;if(m.color&&!m.transparent)m.color.multiplyScalar(.7)})});
     const ASM=[ANC.lens,ANC.sensor,ANC.battery,{p:new T.Vector3(0,.15,-fz),r:new T.Euler(0,Math.PI,0),s:1},{p:new T.Vector3(-2.05,.55,fz),r:new T.Euler(0,0,0),s:1},ANC.sd];
     const AX=(x,y,z)=>new T.Vector3(x,y,z);
     const FINN=IT.map(it=>Math.floor(it.tg.length*.55));  // minder blokjes per onderdeel in de finale
     const camG=new T.Group();S.add(camG);
-    const BODY={pivot:camG,model:camBare,U:mkU()};camG.add(camBare);patch(camBare,BODY.U);camG.visible=false;
+    const BODY={pivot:camG,model:camBare,U:mkU()};camG.add(camBare);patch(camBare,BODY.U);camG.visible=false;camBare.traverse(o=>{if(o.isMesh)[].concat(o.material).forEach(m=>{if(m.color)m.color.multiplyScalar(.5);m.envMapIntensity=(m.envMapIntensity==null?1:m.envMapIntensity)*.55})});
     BODY.tg=sample(camG,2600);BODY.off=OFF;OFF+=2600;BODY.PW=[camG.matrixWorld];
     // golf van de finale: vertrekt vanuit de lens en loopt als een bol over de hele camera
     // golf van de finale: klimt van onder naar boven over de hele camera, met grillige hoogteverschillen
@@ -181,7 +182,7 @@
 
     // ---- kubusjes ----
     const NC=9400,cg=new T.RoundedBoxGeometry(1,1,1,1,.16);
-    const cubes=new T.InstancedMesh(cg,new T.MeshPhysicalMaterial({color:0xffffff,metalness:.55,roughness:.3,clearcoat:.6,clearcoatRoughness:.2}),NC);
+    const cubes=new T.InstancedMesh(cg,new T.MeshStandardMaterial({color:0xffffff,metalness:.55,roughness:.3}),NC);
     cubes.instanceMatrix.setUsage(T.DynamicDrawUsage);cubes.frustumCulled=false;S.add(cubes);
     const ccol=new Float32Array(NC*3);cubes.instanceColor=new T.InstancedBufferAttribute(ccol,3);cubes.instanceColor.setUsage(T.DynamicDrawUsage);
     const NCR=OFF,CR=[];for(let i=0;i<NCR;i++)CR.push({r:rnd(),r2:rnd(),r3:rnd(),r4:rnd(),r5:rnd(),q:new T.Quaternion().setFromEuler(new T.Euler(rnd()*6,rnd()*6,rnd()*6))});
@@ -198,7 +199,7 @@
       hh=Math.tan(14*Math.PI/180)*CAMZ;hw=hh*C.aspect}
     addEventListener("resize",layout);layout();
     // plek van elk onderdeel op de reis (rechts van het pad; staand scherm: rechtsboven)
-    const slotC=(k,out)=>out.set(portrait?.4:2.85,portrait?1.45:.05,-k*DZ);
+    const slotC=(k,out)=>out.set(portrait?.4:2.85*SIDE[k],portrait?1.45:.05,-k*DZ);
     const HD=()=>portrait?19.5:13,FC=new T.Vector3(0,0,-5*DZ);
     // ---- blokjes ----
     // mode 0 = instromen: uit 5 richtingen rond het onderdeel, langs gebogen banen (snelheid -> lichtstreep)
@@ -214,8 +215,9 @@
             o3.quaternion.copy(qq).slerp(cr.q,ss(0,1.2,b));sc=sz*ss(0,.14,b)*(1-ss(.9,1.6,b))*(cr.r>.94?1.4:1)}}
         else{const dl=o.climb?o.d0+cl((fv-o.f0)/H)*o.climb+cr.r4*.3:(o.d0||0)+(bd?bd[i]*.45:cr.r3*.35)+cr.r4*.55,du=o.climb?.95+cr.r5*.45:1.15+cr.r5*.6,x=(u-dl)/du;
           if(x>0){const xe=Math.min(x,1),e=1-Math.pow(1-xe,4),a=1-e,kk=(off+i)%5,R=o.R0*(1+cr.r*.35);
-            s0.copy(o.ctr).addScaledVector(D5[kk],R);s0.x+=(cr.r2-.5)*R*.28;s0.y+=(cr.r3-.5)*R*.28;s0.z+=(cr.r4-.5)*R*.28;
-            cp.addVectors(s0,tv).multiplyScalar(.5).addScaledVector(S5[kk],R*(.28+cr.r2*.3));
+            if(o.rise){s0.copy(tv);s0.y-=R*(.55+cr.r2*.45);s0.x+=(cr.r3-.5)*R*.16;s0.z+=(cr.r4-.5)*R*.16;cp.addVectors(s0,tv).multiplyScalar(.5);cp.x+=(cr.r2-.5)*R*.1}
+            else{s0.copy(o.ctr).addScaledVector(D5[kk],R);s0.x+=(cr.r2-.5)*R*.28;s0.y+=(cr.r3-.5)*R*.28;s0.z+=(cr.r4-.5)*R*.28;
+            cp.addVectors(s0,tv).multiplyScalar(.5).addScaledVector(S5[kk],R*(.28+cr.r2*.3))}
             o3.position.set(a*a*s0.x+2*a*e*cp.x+e*e*tv.x,a*a*s0.y+2*a*e*cp.y+e*e*tv.y,a*a*s0.z+2*a*e*cp.z+e*e*tv.z);
             o3.quaternion.copy(cr.q).slerp(qq,sm5(e));sc=sz*(.3+.7*ss(0,.45,x))*(cr.r>.94?1.4:1);
             if(a>0){v1.subVectors(cp,s0).multiplyScalar(a).addScaledVector(v2.subVectors(tv,cp),e);const sp=8*v1.length()*Math.pow(1-xe,3)/du;
@@ -247,8 +249,8 @@
     const eu=new T.Euler(0,0,0,"YXZ"),vP=new T.Vector3(),vS=new T.Vector3(),q1=new T.Quaternion(),vc=new T.Vector3();
     function pose(it,i,t,u){const cf=it.cf,s=SL[SLOT[i]],pt=portrait,ud=it.model.userData;
       slotC(SLOT[i],vc);const rl=pt?cf.relP:cf.rel;
-      const x=vc.x+rl[0],y=vc.y+rl[1]+Math.sin(t*.9+i*1.7)*.04,z=vc.z+rl[2],sc=pt?cf.scP:cf.sc;
-      const rx=cf.rot[0],ry=cf.rot[1]+cf.spin*(u/s.E-.5),rz=cf.rot[2];
+      const sd=portrait?1:SIDE[SLOT[i]],x=vc.x+rl[0]*sd,y=vc.y+rl[1]+Math.sin(t*.9+i*1.7)*.04,z=vc.z+rl[2],sc=pt?cf.scP:cf.sc;
+      const rx=cf.rot[0],ry=(cf.rot[1]+cf.spin*(u/s.E-.5))*sd,rz=cf.rot[2]*sd;
       if(i===0){const op=bell(u-s.TH-.8,.5,.4,.6);ud.aperture(.35+.6*op)}   // lens: diafragma gaat even open en dicht
       eu.set(rx,ry,rz);q1.setFromEuler(eu);vP.set(x,y,z);vS.setScalar(sc);it.MD.compose(vP,q1,vS);it.qd.copy(q1);it.IV.copy(it.MD).invert()}
     // ---- camera: reis-shot (rechtdoor naar voren) en cut-shots (draait naar rechts rond het onderdeel) ----
@@ -307,7 +309,10 @@
         // reis: opbouw uit 5 richtingen -> golf -> held; verdwijnt bij de cut nadat de camera voorbij is
         if(t<FR-.05){
           if(u>-.05&&t<endP){pose(it,i,t,u);it.pivot.visible=true;it.model.position.copy(it.inner.userData.c).multiplyScalar(-1);it.MD.decompose(it.pivot.position,it.pivot.quaternion,it.pivot.scale);it.pivot.updateMatrixWorld(true);
-            setU(it.U,it.FV,it.IV,99);it.model.visible=true;it.U.uDim.value=Math.pow(ss(s.TV-.9,s.TV+1.1,u),1.6)}
+            const b0=s.TV*.35,CL=1.2,Hh=it.r1[1]-it.r1[0],rv=it.r1[0]+Hh*(u-b0-1.25)/CL;
+            setU(it.U,it.FV,it.IV,rv);it.model.visible=rv>it.r1[0];it.U.uDim.value=1;
+            if(rv<it.r1[1]+Hh*.6){partW(it,it.MB.multiplyMatrices(it.MD,it.SKT));ow.copy(it.FV.o).applyMatrix4(it.MD);
+              ci=cubeRun({tg:it.tg,n:it.tg.length,off:it.off,PW:it.PW,u,mode:1,F:it.FV,inv:it.IV,rv,H:Hh,dur:CL,sz:it.cf.cs,q:it.qd,ctr:it.pivot.position,R0:4.2,d0:b0,climb:CL,f0:it.r1[0],Ow:ow,peel:it.peel,rise:1},ci)}}
           else it.pivot.visible=false}
         if(!fin)return;
         // finale: elk onderdeel staat al op zijn plek in de camera; enkel de blokjes stromen samen
@@ -317,19 +322,19 @@
           if(i===0)it.model.userData.aperture(.35);setU(it.U,FF,invCam,uRF);it.model.visible=t>=FR;
           if(t>FD+.2&&(i===1||i===2||i===5))it.pivot.visible=false}
         partW(it,it.MB.multiplyMatrices(MF,it.SK));
-        if(t<FR+FRd+.7)ci=cubeRun({tg:it.tg,n:FINN[i],off:it.off,PW:it.PW,u:t-F0,mode:1,F:FF,inv:invCam,rv:RV,H:HF,dur:FRd,sz:.055,q:qW,ctr:fcc,R0:16,d0:.5,climb:3.4,f0:FFr[0],Ow:FOw},ci);
+        if(t<FR+FRd+.7)ci=cubeRun({tg:it.tg,n:FINN[i],off:it.off,PW:it.PW,u:t-F0,mode:1,F:FF,inv:invCam,rv:RV,H:HF,dur:FRd,sz:.055,q:qW,ctr:fcc,R0:5.5,d0:.5,climb:3.4,f0:FFr[0],Ow:FOw,rise:1},ci);
         else if(t>=OUT0&&(i===0||i===3||i===4))ci=cubeRun({tg:it.tg,n:FINN[i],off:it.off,PW:it.PW,u:0,mode:2,F:FF,inv:invCam,rv:RO,H:HF,dur:OUTd,sz:.055,q:qW,bc:camG.position},ci)});
       // behuizing: stroomt uit dezelfde 5 richtingen
       camG.visible=t>=FR-.02;
       if(fin){setU(BODY.U,FF,invCam,uRF);
-        if(t<FR+FRd+.7)ci=cubeRun({tg:BODY.tg,n:BODY.tg.length,off:BODY.off,PW:BODY.PW,u:t-F0,mode:1,F:FF,inv:invCam,rv:RV,H:HF,dur:FRd,sz:.055,q:qCam,ctr:fcc,R0:16,d0:.5,climb:3.4,f0:FFr[0],Ow:FOw},ci);
+        if(t<FR+FRd+.7)ci=cubeRun({tg:BODY.tg,n:BODY.tg.length,off:BODY.off,PW:BODY.PW,u:t-F0,mode:1,F:FF,inv:invCam,rv:RV,H:HF,dur:FRd,sz:.055,q:qCam,ctr:fcc,R0:5.5,d0:.5,climb:3.4,f0:FFr[0],Ow:FOw,rise:1},ci);
         else if(t>=OUT0)ci=cubeRun({tg:BODY.tg,n:BODY.tg.length,off:BODY.off,PW:BODY.PW,u:0,mode:2,F:FF,inv:invCam,rv:RO,H:HF,dur:OUTd,sz:.055,q:qCam,bc:camG.position},ci)}
       updStars(t);hideFrom(ci);cubes.instanceMatrix.needsUpdate=true;cubes.instanceColor.needsUpdate=true;
       // lichtveeg + strip-softbox + achtergrondgloed + lensglinster
-      {let sw=0,sx=0;const SWK=[1,1,.6,.28,.35];for(let k=0;k<5;k++){const m=t-A[k]-SL[k].TV-.6,M=SL[k].H-.6;if(m>-.3&&m<M+.3){sw=Math.max(sw,bell(m+.3,.5,M-.6,.5)*SWK[k]*.55);sx=(m+.3)/(M+.6)}}
+      {let sw=0,sx=0;const SWK=[1,.35,.6,.28,.35];for(let k=0;k<5;k++){const m=t-A[k]-SL[k].TV-.6,M=SL[k].H-.6;if(m>-.3&&m<M+.3){sw=Math.max(sw,bell(m+.3,.5,M-.6,.5)*SWK[k]*.55);sx=(m+.3)/(M+.6)}}
         swp.intensity=sw*4.5;swp.position.set(-14+28*sx,6,7);
         // strip-softbox veegt over het onderdeel terwijl het uit het donker komt (de onthulling)
-        let si=0,sxx=0;cc.set(0,0,0);for(let k=0;k<5;k++){const m=t-A[k]-SL[k].TV+.9,M=3.2;if(m>-.2&&m<M+.4){si=bell(m+.2,.5,M-.6,.6);sxx=(m+.2)/(M+.6);slotC(k,cc)}}
+        let si=0,sxx=0;cc.set(0,0,0);for(let k=0;k<5;k++){const m=t-A[k]-SL[k].TV+.9,M=3.2;if(m>-.2&&m<M+.4){si=bell(m+.2,.5,M-.6,.6)*(k===1?.4:1);sxx=(m+.2)/(M+.6);slotC(k,cc)}}
         {const m=t-(FR+.6);if(m>-.2&&m<3.4){si=Math.max(si,bell(m+.2,.5,2.4,.6));sxx=(m+.2)/3.6;cc.copy(fcc)}}
         if(strip){strip.intensity=si*8;strip.position.set(cc.x-6.5+13*sxx,cc.y+2.4,cc.z+7.5);strip.lookAt(cc);strip.rotateZ(.25)}
         let bi=0;for(let k=0;k<5;k++){const u=t-A[k],E=SL[k].E;if(u>-.5&&u<E+.6){bi=Math.max(bi,ss(.5,2.6,u)*(1-ss(E-.2,E+.6,u)));slotC(k,cc2)}}

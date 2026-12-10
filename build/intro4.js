@@ -78,7 +78,7 @@
     const MIST=[];for(let i=0;i<7;i++){const m=new T.Mesh(new T.PlaneGeometry(1,1),new T.MeshBasicMaterial({map:new T.CanvasTexture(mistC),color:0x000000,transparent:true,blending:T.AdditiveBlending,depthWrite:false,fog:false}));m.visible=false;m.userData={ph:Math.random()*6.28,ox:(Math.random()-.5)*12,oy:-1.8-Math.random()*1.4,oz:-2-Math.random()*6,s:7+Math.random()*7};S.add(m);MIST.push(m)}
     // post: render (MSAA) -> bloom -> grade (ACES, sRGB, vignet, korrel)
     const W0=innerWidth,H0=innerHeight;
-    const rt=(!window.__nomsaa&&R.capabilities.isWebGL2&&T.WebGLMultisampleRenderTarget)?new T.WebGLMultisampleRenderTarget(W0*DPR,H0*DPR,{format:T.RGBAFormat,type:T.HalfFloatType}):undefined;if(rt)rt.samples=4;
+    const rt=(!window.__nomsaa&&DPR<1.5&&R.capabilities.isWebGL2&&T.WebGLMultisampleRenderTarget)?new T.WebGLMultisampleRenderTarget(W0*DPR,H0*DPR,{format:T.RGBAFormat,type:T.HalfFloatType}):undefined;if(rt)rt.samples=4;
     const comp=new T.EffectComposer(R,rt);comp.addPass(new T.RenderPass(S,C));comp.addPass(new T.ShaderPass({uniforms:{tDiffuse:{value:null}},vertexShader:"varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",fragmentShader:"uniform sampler2D tDiffuse;varying vec2 v;void main(){vec4 c=texture2D(tDiffuse,v);if(!(c.r>=0.)||!(c.g>=0.)||!(c.b>=0.))c=vec4(0.);gl_FragColor=vec4(min(c.rgb,vec3(6.)),1.);}"}));
     const bloom=new T.UnrealBloomPass(new T.Vector2(W0,H0),.18,.4,1.1);comp.addPass(bloom);if(window.__nobloom)bloom.enabled=false;
     const grade=new T.ShaderPass({uniforms:{tDiffuse:{value:null},uT:{value:0},uFade:{value:1},uBar:{value:0}},vertexShader:"varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
@@ -385,9 +385,14 @@
       const hs=sp.h.slice(0,nh),ps=sp.p.slice(0,np);if(tyH.textContent!==hs)tyH.textContent=hs;if(tyP.textContent!==ps)tyP.textContent=ps;cap.classList.toggle("typing",np<sp.p.length)}
 
     // ---- frame ----
-    let t0=performance.now(),lastMask="";
+    let t0=performance.now(),lastMask="",lastNow=0,fAvg=16,fN=0,curDPR=DPR;
+    function setDPR(){R.setPixelRatio(curDPR);if(comp.setPixelRatio)comp.setPixelRatio(curDPR);layout();stM.uniforms.uPR.value=curDPR}
     function frame(now){raf=requestAnimationFrame(frame);
       const t=typeof window.__it==="number"?window.__it:(now-t0)/1000;
+      if(typeof window.__it!=="number"&&lastNow){const dt=now-lastNow;fAvg+=(Math.min(dt,100)-fAvg)*.05;fN++;
+        if(fN>40&&fAvg>21&&curDPR>.7){curDPR=Math.max(.7,curDPR*.85);setDPR();fN=0}
+        else if(fN>150&&fAvg<13.5&&curDPR<DPR){curDPR=Math.min(DPR,curDPR*1.12);setDPR();fN=0}}
+      lastNow=now;
       const pIn=ease((t-.3)/1.2),pOut=ease((t-1.8)/.6);
       pres.style.opacity=String(Math.max(0,pIn-pOut));pres.style.setProperty("--ls",(0.45*(1-pIn)+.02).toFixed(3)+"em");
       pres.style.filter=`blur(${((1-pIn)*10+pOut*8).toFixed(2)}px)`;pres.style.setProperty("--g",(130-ease((t-.9)/1.1)*160).toFixed(1)+"%");

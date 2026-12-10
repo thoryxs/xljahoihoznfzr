@@ -39,10 +39,14 @@ js=r'''(function turn(){
 })();
 '''
 s=s[:i]+js+s[k:]
-s=s.replace('<script>const ANC=','<script>const FR=%s;\nconst A6GLB="%s";\nconst ANC='%(json.dumps(fr),base64.b64encode(open('blender/action6.glb','rb').read()).decode()),1)
+import os
+logo=base64.b64encode(open('tests/logo_mask.png','rb').read()).decode() if os.environ.get('INTRO')=='circuit' else ''
+s=s.replace('<script>const ANC=','<script>const FR=%s;\nconst A6LOGO="%s";\nconst A6GLB="%s";\nconst ANC='%(json.dumps(fr),logo,base64.b64encode(open('blender/action6.glb','rb').read()).decode()),1)
 
 G=base64.b64encode(open('blender/action6.glb','rb').read()).decode()
-intro=open('build/parts.js').read()+'\n'+open('build/parts2.js').read()+'\n'+open('build/intro4.js').read()+'\n'+open('build/cammode.js').read()
+import os
+INTRO=os.environ.get('INTRO','intro4')
+intro=open('build/parts.js').read()+'\n'+open('build/parts2.js').read()+'\n'+(open('build/intro4.js').read() if INTRO=='intro4' else open('build/circuit.js').read()+'\n'+open('build/intro5.js').read())+'\n'+open('build/cammode.js').read()
 import os
 VSRC=os.environ.get('VSRC','intro.mp4')
 rep('</head>','<script>try{if(localStorage.getItem("a6-intro")!=="1"&&!matchMedia("(prefers-reduced-motion:reduce)").matches)document.documentElement.classList.add("intro-on")}catch(e){document.documentElement.classList.add("intro-on")}</script>\n</head>')

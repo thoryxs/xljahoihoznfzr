@@ -1,0 +1,22 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Schets: vlucht door het circuit</title>
+<style>html,body{margin:0;height:100%;background:#000;overflow:hidden}canvas{display:block}#t{position:fixed;left:12px;bottom:10px;color:#777;font:12px monospace}</style></head><body><div id="t"></div>
+<script src="node_modules/three/build/three.min.js"></script>
+<script src="node_modules/three/examples/js/geometries/RoundedBoxGeometry.js"></script>
+<script src="node_modules/three/examples/js/environments/RoomEnvironment.js"></script>
+<script src="node_modules/three/examples/js/shaders/CopyShader.js"></script>
+<script src="node_modules/three/examples/js/shaders/LuminosityHighPassShader.js"></script>
+<script src="node_modules/three/examples/js/shaders/BokehShader.js"></script>
+<script src="node_modules/three/examples/js/postprocessing/EffectComposer.js"></script>
+<script src="node_modules/three/examples/js/postprocessing/RenderPass.js"></script>
+<script src="node_modules/three/examples/js/postprocessing/ShaderPass.js"></script>
+<script src="node_modules/three/examples/js/postprocessing/UnrealBloomPass.js"></script>
+<script src="node_modules/three/examples/js/postprocessing/BokehPass.js"></script>
+<script src="../build/parts2.js"></script>
+<script src="../build/circuit.js"></script>
+<script>
+const R=new THREE.WebGLRenderer({antialias:true});R.setPixelRatio(Math.min(devicePixelRatio,2));R.setSize(innerWidth,innerHeight);document.body.appendChild(R.domElement);
+const A=A6CIRCUIT(THREE,R,{w:innerWidth,h:innerHeight,logo:"logo_mask.png",low:/low/.test(location.search)});window.__info=A.info;window.__A=A;
+addEventListener("resize",()=>{R.setSize(innerWidth,innerHeight);A.setSize(innerWidth,innerHeight)});
+function loop(now){requestAnimationFrame(loop);const t=typeof window.__t==="number"?window.__t:(now/1000)%A.END;A.frame(t);document.getElementById("t").textContent="t="+t.toFixed(2)}
+requestAnimationFrame(loop);
+</script></body></html>

@@ -15,16 +15,15 @@
     {t:"Sensor",h:"1/1.1 inch",p:"Vierkante sensor met pixels van 2,4 μm en tot 13,5 stops dynamisch bereik."},
     {t:"Batterij",h:"1950 mAh",p:"Tot 240 minuten filmen. Werkt van -20 °C tot 45 °C."},
     {t:"Schermen",h:"1,46″ + 2,5″",p:"Een scherm voor en achter, allebei tot 800 nits."},
-    {t:"Opslag",h:"50 GB ingebouwd",p:"64 GB aan boord, uit te breiden met microSD tot 1 TB."},
+    {t:"Opslag",h:"50 GB + 128 GB",p:"50 GB vrij van de 64 GB aan boord, plus de SanDisk microSD van 128 GB uit het lijstje. Uit te breiden tot 1 TB."},
     {t:"",h:"Osmo Action 6",p:"4K tot 120 fps · 1/1.1″ sensor · waterdicht tot 20 m · 149 g"}];
   // ---- tijdlijn (s) ----
-  // elk onderdeel blijft heel. AR: de camera rijdt naar voren (vorig onderdeel schuift rechts uit beeld), de blokjes stromen al vanuit 5 richtingen samen
-  // S1: cut naar een lage hoek die naar rechts rond het onderdeel draait · S2: cut naar een hoge hoek langs de andere kant, de golf maakt het schoon
-  // H: held-shot op de reis (onderdeel rechts, tekst links), trage push naar voren
-  const PRES=2.0,SL=[{AR:1.5,S1:1.45,S2:1.3,H:3.4},{AR:1.4,S1:1.4,S2:1.3,H:3.3},{AR:1.4,S1:1.4,S2:1.3,H:3.3},{AR:1.4,S1:1.4,S2:1.3,H:3.5},{AR:1.4,S1:1.4,S2:1.3,H:3.3}],A=[];
-  {let a=PRES;SL.forEach(s=>{A.push(a);s.T1=s.AR;s.T2=s.T1+s.S1;s.TH=s.T2+s.S2;s.E=s.TH+s.H;s.B=s.T2;s.V=s.S2-.1;a+=s.E})}
-  // finale: aankomst -> drie cuts terwijl alle blokjes uit 5 richtingen samenkomen -> golf vanaf de lens -> held -> camera valt uiteen en de pagina komt binnen
-  const F0=A[4]+SL[4].E,FT1=F0+1.4,FT2=FT1+1.45,FT3=FT2+1.4,FR=F0+2.3,FRd=3.4,FD=FR+FRd+.15,OUT0=FD+4.6,OUTd=1.5,END=OUT0+2.1;
+  // productreis: de camera glijdt rustig naar voren langs de onderdelen. Elk onderdeel komt uit het donker tevoorschijn in een lichtveeg (geen blokjes, geen cuts),
+  // TV = de glijvlucht naar het volgende onderdeel, H = rustig moment (onderdeel rechts, tekst links)
+  const PRES=2.0,SL=[{TV:1.7,H:4.0},{TV:1.6,H:3.9},{TV:1.6,H:3.9},{TV:1.6,H:4.1},{TV:1.6,H:4.1}],A=[];
+  {let a=PRES;SL.forEach(s=>{A.push(a);s.TH=s.TV;s.E=s.TV+s.H;a+=s.E})}
+  // finale: aanvliegen -> alle blokjes stromen samen en de camera bouwt van onder naar boven op terwijl we er traag rond draaien -> held -> uiteenvallen, pagina komt binnen
+  const F0=A[4]+SL[4].E,FT1=F0+1.5,FR=F0+2.3,FRd=3.4,FD=FR+FRd+.15,OUT0=FD+4.6,OUTd=1.5,END=OUT0+2.1;
   const CAPC=["left","left","left","left","left"];
   // productreis in de diepte: elk onderdeel op zijn eigen plek langs -z, de camera vliegt naar voren
   const DZ=30;
@@ -76,7 +75,7 @@
       float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
       void main(){vec2 d=v-.5;float k=dot(d,d);vec2 o=d*.002*(.3+k*2.);vec3 c=vec3(texture2D(tDiffuse,v+o).r,texture2D(tDiffuse,v).g,texture2D(tDiffuse,v-o).b);
         vec3 st=vec3(0.);for(int i=1;i<=12;i++){float f=float(i),w=exp(-f*.28);vec2 q=vec2(f*.011,0.);st+=(max(texture2D(tDiffuse,v+q).rgb-1.2,0.)+max(texture2D(tDiffuse,v-q).rgb-1.2,0.))*w;}
-        c+=dot(st,vec3(.33))*vec3(.28,.45,1.)*.07;
+        
         c=aces(c*.85);c=pow(c,vec3(1./2.2));c*=1.-smoothstep(.12,.8,k)*.7;c+=(h(v*1800.+fract(uT*7.))-.5)*.02;gl_FragColor=vec4(c*uFade,1.);}`});
     comp.addPass(grade);
 
@@ -88,18 +87,18 @@
     const NZG="float nz(vec3 p){return sin(p.x*1.3+1.7*sin(p.y*.9))*sin(p.y*1.1+1.3*sin(p.z*1.2))*sin(p.z*.8+1.5*sin(p.x*1.4));}\n";
     const nz=(x,y,z)=>Math.sin(x*1.3+1.7*Math.sin(y*.9))*Math.sin(y*1.1+1.3*Math.sin(z*1.2))*Math.sin(z*.8+1.5*Math.sin(x*1.4));
     function fld(F,p){const dx=(p.x-F.o.x)*F.s.x,dy=(p.y-F.o.y)*F.s.y,dz=(p.z-F.o.z)*F.s.z,q=F.f;return Math.sqrt(dx*dx+dy*dy+dz*dz)+F.n*(nz(p.x*q,p.y*q,p.z*q)+.5*nz(p.x*q*2.3+4.1,p.y*q*2.3+1.7,p.z*q*2.3+2.9))}
-    const mkU=()=>({uRev:{value:-99},uInv:{value:new T.Matrix4()},uO:{value:new T.Vector3()},uS:{value:new T.Vector3(1,1,1)},uN:{value:0},uF:{value:1}});
+    const mkU=()=>({uDim:{value:1},uRev:{value:-99},uInv:{value:new T.Matrix4()},uO:{value:new T.Vector3()},uS:{value:new T.Vector3(1,1,1)},uN:{value:0},uF:{value:1}});
     function setU(U,F,inv,rv){U.uRev.value=rv;U.uInv.value.copy(inv);U.uO.value.copy(F.o);U.uS.value.copy(F.s);U.uN.value=F.n;U.uF.value=F.f}
     function patch(root,U){root.traverse(o=>{if(!o.isMesh)return;const mats=Array.isArray(o.material)?o.material:[o.material];
       const nm=mats.map(m0=>{const m=m0.clone();if(m0.userData.sdk)m.extensions={derivatives:true};m.onBeforeCompile=sh=>{P.sdPatch(sh,m);for(const k in U)sh.uniforms[k]=U[k];
         sh.vertexShader="uniform mat4 uInv;varying vec3 vIp;\n"+sh.vertexShader.replace("#include <project_vertex>","#include <project_vertex>\n vec4 wq=vec4(transformed,1.);\n#ifdef USE_INSTANCING\n wq=instanceMatrix*wq;\n#endif\n vIp=(uInv*modelMatrix*wq).xyz;");
-        sh.fragmentShader="uniform float uRev,uN,uF;uniform vec3 uO,uS;varying vec3 vIp;\n"+NZG+sh.fragmentShader.replace("#include <clipping_planes_fragment>","#include <clipping_planes_fragment>\n {vec3 q=vIp*uF;float fv=length((vIp-uO)*uS)+uN*(nz(q)+.5*nz(q*2.3+vec3(4.1,1.7,2.9)));if(fv>uRev)discard;}")};
-        m.customProgramCacheKey=()=>"rev6"+m0.type+(m0.map?1:0)+(m0.transparent?1:0)+(m0.userData.sdk?"s":"");return m});o.material=Array.isArray(o.material)?nm:nm[0]})}
+        sh.fragmentShader="uniform float uRev,uN,uF,uDim;uniform vec3 uO,uS;varying vec3 vIp;\n"+NZG+sh.fragmentShader.replace("#include <clipping_planes_fragment>","#include <clipping_planes_fragment>\n {vec3 q=vIp*uF;float fv=length((vIp-uO)*uS)+uN*(nz(q)+.5*nz(q*2.3+vec3(4.1,1.7,2.9)));if(fv>uRev)discard;}").replace("#include <dithering_fragment>","gl_FragColor.rgb*=uDim;\n#include <dithering_fragment>")};
+        m.customProgramCacheKey=()=>"rev7"+m0.type+(m0.map?1:0)+(m0.transparent?1:0)+(m0.userData.sdk?"s":"");return m});o.material=Array.isArray(o.material)?nm:nm[0]})}
     function norm(model,size){const g=new T.Group(),b=new T.Box3().setFromObject(model),c=b.getCenter(new T.Vector3());model.position.sub(c);g.add(model);g.userData.c=c.clone();g.userData.k=size/Math.max(b.max.x-b.min.x,b.max.y-b.min.y);return g}
     // oppervlak-sampling (gewogen naar oppervlak)
     function sample(root,n){root.updateMatrixWorld(true);const inv=new T.Matrix4().copy(root.matrixWorld).invert(),tris=[];let tot=0;const a=new T.Vector3(),b=new T.Vector3(),c=new T.Vector3(),m=new T.Matrix4(),im=new T.Matrix4();
       root.traverse(o=>{if(!o.isMesh||!o.visible)return;const mat=okMat(o);if(!mat)return;
-        const col=(mat.color?mat.color.clone():new T.Color(.3,.3,.3));if(mat.map)col.set(0x3a3c40);col.lerp(new T.Color(0x6a6e76),.25);
+        const col=(mat.color?mat.color.clone():new T.Color(.3,.3,.3));if(mat.map)col.set(0x3a3c40);col.lerp(new T.Color(0x2c2e33),.18);
         const cnt=o.isInstancedMesh?o.count:1;let g=o.geometry;if(g.index)g=g.toNonIndexed();const p=g.attributes.position;
         for(let k=0;k<cnt;k++){m.multiplyMatrices(inv,o.matrixWorld);if(o.isInstancedMesh){o.getMatrixAt(k,im);m.multiply(im)}
           for(let i=0;i<p.count;i+=3){a.fromBufferAttribute(p,i).applyMatrix4(m);b.fromBufferAttribute(p,i+1).applyMatrix4(m);c.fromBufferAttribute(p,i+2).applyMatrix4(m);
@@ -112,7 +111,7 @@
     function sampleParts(model,parts,n){model.updateMatrixWorld(true);const idx=new Map();parts.forEach((p,j)=>idx.set(p.o,j));
       const per=parts.map(()=>({tris:[],tot:0})),inv=parts.map(p=>new T.Matrix4().copy(p.o.matrixWorld).invert()),a=new T.Vector3(),b=new T.Vector3(),c=new T.Vector3(),m=new T.Matrix4(),im=new T.Matrix4(),e1=new T.Vector3(),e2=new T.Vector3();
       model.traverse(o=>{if(!o.isMesh||!o.visible)return;const mat=okMat(o);if(!mat)return;let q=o,j=-1;while(q&&q!==model.parent){if(idx.has(q)){j=idx.get(q);break}q=q.parent}if(j<0)return;
-        const col=(mat.color?mat.color.clone():new T.Color(.3,.3,.3));if(mat.map)col.set(0x3a3c40);col.lerp(new T.Color(0x6a6e76),.25);
+        const col=(mat.color?mat.color.clone():new T.Color(.3,.3,.3));if(mat.map)col.set(0x3a3c40);col.lerp(new T.Color(0x2c2e33),.18);
         const cnt=o.isInstancedMesh?o.count:1;let g=o.geometry;if(g.index)g=g.toNonIndexed();const p=g.attributes.position,P=per[j];
         for(let k=0;k<cnt;k++){m.multiplyMatrices(inv[j],o.matrixWorld);if(o.isInstancedMesh){o.getMatrixAt(k,im);m.multiply(im)}
           for(let i=0;i<p.count;i+=3){a.fromBufferAttribute(p,i).applyMatrix4(m);b.fromBufferAttribute(p,i+1).applyMatrix4(m);c.fromBufferAttribute(p,i+2).applyMatrix4(m);
@@ -186,7 +185,7 @@
     cubes.instanceMatrix.setUsage(T.DynamicDrawUsage);cubes.frustumCulled=false;S.add(cubes);
     const ccol=new Float32Array(NC*3);cubes.instanceColor=new T.InstancedBufferAttribute(ccol,3);cubes.instanceColor.setUsage(T.DynamicDrawUsage);
     const NCR=OFF,CR=[];for(let i=0;i<NCR;i++)CR.push({r:rnd(),r2:rnd(),r3:rnd(),r4:rnd(),r5:rnd(),q:new T.Quaternion().setFromEuler(new T.Euler(rnd()*6,rnd()*6,rnd()*6))});
-    const cw=new T.Color(),WH=new T.Color(0xdfe4ee),o3=new T.Object3D(),tv=new T.Vector3(),s0=new T.Vector3(),cp=new T.Vector3(),nn=new T.Vector3(),qa=new T.Quaternion();
+    const cw=new T.Color(),WH=new T.Color(0x8a93a6),o3=new T.Object3D(),tv=new T.Vector3(),s0=new T.Vector3(),cp=new T.Vector3(),nn=new T.Vector3(),qa=new T.Quaternion();
     const lp=new T.Vector3(),pW=new T.Vector3(),W0v=new T.Vector3(),XV=new T.Vector3(1,0,0),v1=new T.Vector3(),v2=new T.Vector3();
     function hideFrom(i){o3.scale.setScalar(0);o3.position.set(0,-99,0);o3.updateMatrix();for(;i<NC;i++)cubes.setMatrixAt(i,o3.matrix)}
     // 5 bronnen rondom (3D), elk met een eigen zijwaartse kromming -> vijf vegen die samenkomen
@@ -250,7 +249,7 @@
       slotC(SLOT[i],vc);const rl=pt?cf.relP:cf.rel;
       const x=vc.x+rl[0],y=vc.y+rl[1]+Math.sin(t*.9+i*1.7)*.04,z=vc.z+rl[2],sc=pt?cf.scP:cf.sc;
       const rx=cf.rot[0],ry=cf.rot[1]+cf.spin*(u/s.E-.5),rz=cf.rot[2];
-      if(i===0){const op=bell(u-s.TH-.25,.35,.25,.45);ud.aperture(.35+.6*op)}   // lens: diafragma gaat even open en dicht
+      if(i===0){const op=bell(u-s.TH-.8,.5,.4,.6);ud.aperture(.35+.6*op)}   // lens: diafragma gaat even open en dicht
       eu.set(rx,ry,rz);q1.setFromEuler(eu);vP.set(x,y,z);vS.setScalar(sc);it.MD.compose(vP,q1,vS);it.qd.copy(q1);it.IV.copy(it.MD).invert()}
     // ---- camera: reis-shot (rechtdoor naar voren) en cut-shots (draait naar rechts rond het onderdeel) ----
     function camPath(z,t,P,L){const py=portrait?.3:.45;P.set(0,py+Math.sin(t*.11)*.1,z);L.set(Math.sin(t*.13)*.12*14/30,P.y-.25*14/30,z-14)}
@@ -259,16 +258,11 @@
     // shotlijst: traag als de camera op een onderdeel focust, snelle zwiep (TRW s) bij elke wissel
     const TRW=.62,P0=new T.Vector3(),L0=new T.Vector3(),P1=new T.Vector3(),L1=new T.Vector3(),sA0=new T.Spherical(),sB0=new T.Spherical(),SHOTS=[];
     {const tc=new T.Vector3();
-      for(let k=0;k<5;k++){const s=SL[k],a=A[k],cf=IT[SLI[k]].cf,sc=()=>slotC(k,tc);
-        SHOTS.push({a:k?a:-99,sw:false,f:(t,P,L)=>{sc();const D=HD(),zs=tc.z+DZ+D-.6,ze=tc.z+D+6.5;camPath(zs+(ze-zs)*fwd((t-a)/s.AR),t,P,L)}});
-        SHOTS.push({a:a+s.T1,sw:true,f:(t,P,L)=>{sc();orbit(tc,cf.sh1,(t-a-s.T1)/s.S1,cf.rot[1],P,L)}});
-        SHOTS.push({a:a+s.T2,sw:true,f:(t,P,L)=>{sc();orbit(tc,cf.sh2,(t-a-s.T2)/s.S2,cf.rot[1],P,L)}});
-        SHOTS.push({a:a+s.TH,sw:true,f:(t,P,L)=>{sc();camPath(tc.z+HD()+.8-1.4*cl((t-a-s.TH)/s.H,0,1.3),t,P,L)}})}
-      SHOTS.push({a:F0,sw:false,f:(t,P,L)=>{const D=HD(),zs=-4*DZ+D-.6,ze=fcc.z+D+8;camPath(zs+(ze-zs)*fwd((t-F0)/(FT1-F0)),t,P,L)}});
-      SHOTS.push({a:FT1,sw:true,f:(t,P,L)=>orbit(fcc,[-.95,-.12,11.5],(t-FT1)/(FT2-FT1),camG.rotation.y,P,L)});
-      SHOTS.push({a:FT2,sw:true,f:(t,P,L)=>orbit(fcc,[.55,.7,14],(t-FT2)/(FT3-FT2),camG.rotation.y,P,L)});
-      SHOTS.push({a:FT3,sw:true,f:(t,P,L)=>orbit(fcc,[-.15,.04,13.5],(t-FT3)/(FD-FT3),camG.rotation.y,P,L)});
-      SHOTS.push({a:FD,sw:true,f:(t,P,L)=>{const fo=eio((t-FD+.4)/(END-FD+.4)),fy=portrait?.5:1,ang=.2+Math.sin(t*.13)*.04-fo*.3,dist=19.4+fo*5.4;
+      for(let k=0;k<5;k++){const s=SL[k],a=A[k],sc=()=>slotC(k,tc);
+        SHOTS.push({a:k?a:-99,sw:false,f:(t,P,L)=>{sc();const D=HD(),u=t-a,zs=tc.z+DZ+D-.6,zh=tc.z+D+.8;camPath(u<s.TV?zs+(zh-zs)*eio(u/s.TV):zh-1.4*cl((u-s.TV)/s.H,0,1.4),t,P,L)}})}
+      SHOTS.push({a:F0,sw:false,f:(t,P,L)=>{const D=HD(),zs=-4*DZ+D-.6,ze=fcc.z+D+9;camPath(zs+(ze-zs)*eio((t-F0)/(FT1-F0+.4)),t,P,L)}});
+      SHOTS.push({a:FT1,sw:true,tr:1.6,f:(t,P,L)=>orbit(fcc,[-.95,.06,14],(t-FT1)/(FD-FT1)*3.2,camG.rotation.y,P,L)});
+      SHOTS.push({a:FD,sw:true,tr:1.6,f:(t,P,L)=>{const fo=eio((t-FD+.4)/(END-FD+.4)),fy=portrait?.5:1,ang=.2+Math.sin(t*.13)*.04-fo*.3,dist=19.4+fo*5.4;
         P.set(fcc.x+Math.sin(ang)*dist,fcc.y+1.2-fo*.3,fcc.z+Math.cos(ang)*dist);L.set(fcc.x,fcc.y-.05-.65*fy,fcc.z)}})}
     const shotIx=t=>{let j=0;for(let i=0;i<SHOTS.length;i++)if(t>=SHOTS[i].a)j=i;return j};
     const camAt=(t,P,L)=>SHOTS[shotIx(t)].f(t,P,L);
@@ -295,7 +289,7 @@
       {camAt(t,P0,L0);
         // overgang: de vorige shot zwiept snel en vloeiend naar de nieuwe (rond het onderwerp, niet erdoor)
         const j=shotIx(t),sh=SHOTS[j],x=t-sh.a;
-        if(j>0&&sh.sw&&x<TRW){const w=eio(x/TRW),pv=SHOTS[j-1];pv.f(t,P1,L1);
+        const tr=sh.tr||TRW;if(j>0&&sh.sw&&x<tr){const w=sm5(x/tr),pv=SHOTS[j-1];pv.f(t,P1,L1);
           sA0.setFromVector3(P1.sub(L1));sB0.setFromVector3(P0.sub(L0));L0.lerpVectors(L1,L0,w);
           let dt=sB0.theta-sA0.theta;dt=Math.atan2(Math.sin(dt),Math.cos(dt));
           sA0.radius=Math.exp(Math.log(sA0.radius)*(1-w)+Math.log(sB0.radius)*w);sA0.phi+=(sB0.phi-sA0.phi)*w;sA0.theta+=dt*w;P0.setFromSpherical(sA0).add(L0)}
@@ -309,15 +303,11 @@
       camG.rotation.set(.14+Math.sin(t*.4)*.02,-1.0+eio((t-F0)/(END-F0))*.75,0);camG.updateMatrixWorld(true);const qCam=camG.getWorldQuaternion(new T.Quaternion());invCam.copy(camG.matrixWorld).invert();
       FOw.copy(FF.o).applyMatrix4(camG.matrixWorld);
       const RV=FFr[0]+HF*(t-FR)/FRd,RO=FFr[1]-HF*(t-OUT0)/OUTd,uRF=t<FR?-99:t<FR+FRd?RV:t<OUT0?99:RO;
-      IT.forEach((it,i)=>{const k=SLOT[i],s=SL[k],u=t-A[k],endP=k<4?A[k+1]+SL[k+1].T1:FT1;
+      IT.forEach((it,i)=>{const k=SLOT[i],s=SL[k],u=t-A[k],endP=k<4?A[k+1]+SL[k+1].TV*.7:FT1;
         // reis: opbouw uit 5 richtingen -> golf -> held; verdwijnt bij de cut nadat de camera voorbij is
         if(t<FR-.05){
           if(u>-.05&&t<endP){pose(it,i,t,u);it.pivot.visible=true;it.model.position.copy(it.inner.userData.c).multiplyScalar(-1);it.MD.decompose(it.pivot.position,it.pivot.quaternion,it.pivot.scale);it.pivot.updateMatrixWorld(true);
-            partW(it,it.MB.multiplyMatrices(it.MD,it.SKT));
-            const H=it.r1[1]-it.r1[0],rv=u>=s.B?it.r1[0]+H*(u-s.B)/s.V:-99,mode=u>=s.B?1:0;
-            setU(it.U,it.FV,it.IV,u>=s.B+s.V+.1?99:rv);it.model.visible=u>=s.B;
-            if(u<s.B+s.V+.6){ow.copy(it.FV.o).applyMatrix4(it.MD);slotC(k,cc2);
-              ci=cubeRun({tg:it.tg,n:it.tg.length,off:it.off,PW:it.PW,inv:it.IV,u,mode,F:it.FV,rv,H,dur:s.V,sz:it.cf.cs,q:it.qd,bd:it.bd,Ow:ow,peel:it.peel,ctr:cc2,R0:11},ci)}}
+            setU(it.U,it.FV,it.IV,99);it.model.visible=true;it.U.uDim.value=Math.pow(ss(s.TV-.9,s.TV+1.1,u),1.6)}
           else it.pivot.visible=false}
         if(!fin)return;
         // finale: elk onderdeel staat al op zijn plek in de camera; enkel de blokjes stromen samen
@@ -336,20 +326,20 @@
         else if(t>=OUT0)ci=cubeRun({tg:BODY.tg,n:BODY.tg.length,off:BODY.off,PW:BODY.PW,u:0,mode:2,F:FF,inv:invCam,rv:RO,H:HF,dur:OUTd,sz:.055,q:qCam,bc:camG.position},ci)}
       updStars(t);hideFrom(ci);cubes.instanceMatrix.needsUpdate=true;cubes.instanceColor.needsUpdate=true;
       // lichtveeg + strip-softbox + achtergrondgloed + lensglinster
-      {let sw=0,sx=0;const SWK=[1,1,.6,.28,.35];for(let k=0;k<5;k++){const m=t-A[k]-SL[k].TH,M=SL[k].H;if(m>-.3&&m<M+.3){sw=Math.max(sw,bell(m+.3,.4,M-.5,.4)*SWK[k]);sx=(m+.3)/(M+.6)}}
-        {const m=t-(FD-.4);if(m>0&&m<2.2){sw=Math.max(sw,bell(m,.4,1.2,.6)*1.2);sx=m/2.2}}
+      {let sw=0,sx=0;const SWK=[1,1,.6,.28,.35];for(let k=0;k<5;k++){const m=t-A[k]-SL[k].TV-.6,M=SL[k].H-.6;if(m>-.3&&m<M+.3){sw=Math.max(sw,bell(m+.3,.5,M-.6,.5)*SWK[k]*.55);sx=(m+.3)/(M+.6)}}
         swp.intensity=sw*4.5;swp.position.set(-14+28*sx,6,7);
-        let si=0,sxx=0;cc.set(0,0,0);for(let k=0;k<5;k++){const m=t-A[k]-SL[k].T2,M=SL[k].S2+SL[k].H;if(m>-.2&&m<M+.4){si=bell(m+.2,.5,M-.4,.5);sxx=(m+.2)/(M+.6);slotC(k,cc)}}
+        // strip-softbox veegt over het onderdeel terwijl het uit het donker komt (de onthulling)
+        let si=0,sxx=0;cc.set(0,0,0);for(let k=0;k<5;k++){const m=t-A[k]-SL[k].TV+.9,M=3.2;if(m>-.2&&m<M+.4){si=bell(m+.2,.5,M-.6,.6);sxx=(m+.2)/(M+.6);slotC(k,cc)}}
         {const m=t-(FR+.6);if(m>-.2&&m<3.4){si=Math.max(si,bell(m+.2,.5,2.4,.6));sxx=(m+.2)/3.6;cc.copy(fcc)}}
         if(strip){strip.intensity=si*8;strip.position.set(cc.x-6.5+13*sxx,cc.y+2.4,cc.z+7.5);strip.lookAt(cc);strip.rotateZ(.25)}
         let bi=0;for(let k=0;k<5;k++){const u=t-A[k],E=SL[k].E;if(u>-.5&&u<E+.6){bi=Math.max(bi,ss(.5,2.6,u)*(1-ss(E-.2,E+.6,u)));slotC(k,cc2)}}
         if(fin){bi=Math.max(bi,ss(F0,FR,t)*(1-ss(OUT0-.2,OUT0+1,t))*1.25);cc2.copy(fcc)}
         bgl.visible=bi>.003;if(bgl.visible){bgl.material.color.setRGB(.03*bi,.032*bi,.038*bi);nn.subVectors(cc2,C.position).normalize();bgl.position.copy(cc2).addScaledVector(nn,14);bgl.quaternion.copy(C.quaternion)}
-        const g0=bell(t-A[0]-SL[0].TH-.15,.18,.05,.45),g1=bell(t-(FD+.55),.2,.05,.6)*1.2,g2=bell(t-(OUT0+1.05),.15,.05,.5)*.9,gA=Math.max(g0,g1,g2);
+        const gA=0;
         glint.visible=gA>.01;if(glint.visible){if(t<F0){const L=IT[0];gp.set(0,0,L.zf).applyMatrix4(L.MD)}else gp.set(ANC.lens.p.x,ANC.lens.p.y,ANC.lens.p.z+.62).applyMatrix4(camG.matrixWorld);
           glint.position.copy(gp);glint.scale.set(4*gA,1*gA,1)}}
       // captions: tekst links terwijl het onderdeel rechts staat
-      let k=-1;for(let i=0;i<5;i++)if(t>=A[i]+SL[i].TH-.15&&t<A[i]+SL[i].E+.55)k=i;if(t>=FD-.2&&t<OUT0+.35)k=5;
+      let k=-1;for(let i=0;i<5;i++)if(t>=A[i]+SL[i].TV-.1&&t<A[i]+SL[i].E+.45)k=i;if(t>=FD-.2&&t<OUT0+.35)k=5;
       if(k!==lastK)show(k,t);type(t);
       // outro: de pagina komt zacht van de randen binnen terwijl de camera uiteenvalt (geen zwart beeld ertussen)
       {let mk="none";if(t>OUT0+.15){const y=125*(1-eio((t-OUT0-.15)/1.85)),x=Math.max(0,y-48);mk=`radial-gradient(circle at 50% 44%,#000 ${x.toFixed(2)}vmax,transparent ${y.toFixed(2)}vmax)`}

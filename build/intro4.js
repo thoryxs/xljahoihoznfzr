@@ -233,6 +233,18 @@
         if(sc<=1e-4){o3.scale.setScalar(0);o3.position.set(0,-99,0)}else o3.scale.set(sc*stx,sc*(1-.035*(stx-1)),sc*(1-.035*(stx-1)));
         o3.updateMatrix();cubes.setMatrixAt(ci,o3.matrix);if(hot>0){cw.copy(g.c).lerp(WH,hot);cw.toArray(ccol,ci*3)}else g.c.toArray(ccol,ci*3)}
       return ci}
+    // ---- doorstroom: extra blokjes in dezelfde zwerm die niet landen maar verder stromen naar het volgende onderdeel ----
+    const NFL=1500,FRR=[];for(let i=0;i<NFL;i++)FRR.push({r:rnd(),r2:rnd(),r3:rnd(),r4:rnd(),q:new T.Quaternion().setFromEuler(new T.Euler(rnd()*6,rnd()*6,rnd()*6))});
+    function flowRun(o,ci){const{u,c,src,e1,e2,e3,a0,vx,R0,ex,sz,tg}=o;
+      for(let i=0;i<NFL&&ci<NC;i++,ci++){const f=FRR[i],dl=o.d0+f.r*1.9,x=(u-dl)/2.3;let sc=0;
+        if(x>0&&x<1){const an=a0+vx*(x*1.5+x*x*.5)*6.283+(f.r2-.5)*.9,Rr=R0*(.8+f.r3*.5);
+          s0.copy(c).addScaledVector(e1,Math.cos(an)*Rr).addScaledVector(e2,Math.sin(an)*Rr).addScaledVector(e3,(f.r4-.5)*R0*.35);
+          cp.copy(src);cp.x+=(f.r2-.5)*R0*.9;cp.y+=(f.r3-.5)*R0*.6;cp.z+=(f.r4-.5)*R0*.9;
+          tv.copy(ex);tv.x+=(f.r2-.5)*R0*1.2;tv.y+=(f.r3-.5)*R0;tv.z+=(f.r4-.5)*R0;
+          const w1=1-ss(0,.25,x),w3=Math.pow(ss(.55,1,x),1.6);o3.position.copy(s0).lerp(cp,w1).lerp(tv,w3);
+          o3.quaternion.copy(f.q);sc=sz*(.35+.65*ss(0,.2,x))*(1-ss(.88,1,x))*(f.r>.94?1.3:1)}
+        if(sc<=1e-4){o3.scale.setScalar(0);o3.position.set(0,-99,0)}else o3.scale.setScalar(sc);o3.updateMatrix();cubes.setMatrixAt(ci,o3.matrix);cw.copy(tg[i%tg.length].c).lerp(WH,.25);cw.toArray(ccol,ci*3)}
+      return ci}
     // ---- sterren (Paramount-stijl) in de finale ----
     const NSt=300,stG=new T.BufferGeometry(),stP=new Float32Array(NSt*3),stA=new Float32Array(NSt);stG.setAttribute("position",new T.BufferAttribute(stP,3));stG.setAttribute("a",new T.BufferAttribute(stA,1));
     const stc=document.createElement("canvas");stc.width=stc.height=128;{const x=stc.getContext("2d"),gr=x.createRadialGradient(64,64,0,64,64,64);gr.addColorStop(0,"rgba(255,255,255,1)");gr.addColorStop(.12,"rgba(255,236,210,.9)");gr.addColorStop(.35,"rgba(255,200,150,.18)");gr.addColorStop(1,"rgba(0,0,0,0)");x.fillStyle=gr;x.fillRect(0,0,128,128);
@@ -276,7 +288,7 @@
     const shotIx=t=>{let j=0;for(let i=0;i<SHOTS.length;i++)if(t>=SHOTS[i].a)j=i;return j};
     const camAt=(t,P,L)=>SHOTS[shotIx(t)].f(t,P,L);
     let camScale=.62;
-    const sw0=new T.Vector3(),e2v=new T.Vector3(),e3v=new T.Vector3(),qC=new T.Quaternion(),qW=new T.Quaternion(),aw=new T.Vector3(),FOw=new T.Vector3(),ow=new T.Vector3(),invCam=new T.Matrix4(),gp=new T.Vector3(),MF=new T.Matrix4(),cc=new T.Vector3(),cc2=new T.Vector3(),fcc=new T.Vector3();
+    const sw0=new T.Vector3(),exv=new T.Vector3(),e2v=new T.Vector3(),e3v=new T.Vector3(),qC=new T.Quaternion(),qW=new T.Quaternion(),aw=new T.Vector3(),FOw=new T.Vector3(),ow=new T.Vector3(),invCam=new T.Matrix4(),gp=new T.Vector3(),MF=new T.Matrix4(),cc=new T.Vector3(),cc2=new T.Vector3(),fcc=new T.Vector3();
     // ---- captions (typewriter op intro-tijd) ----
     let lastK=-2,capT=0,tyH=null,tyP=null;
     function show(k,t){cap.classList.remove("on");lastK=k;if(k<0)return;const sp=SPECS[k];capT=t;
@@ -316,13 +328,15 @@
         // reis: opbouw uit 5 richtingen -> golf -> held; verdwijnt bij de cut nadat de camera voorbij is
         if(t<FR-.05){
           if(u>-.05&&t<endP){pose(it,i,t,u);it.pivot.visible=true;it.model.position.copy(it.inner.userData.c).multiplyScalar(-1);it.MD.decompose(it.pivot.position,it.pivot.quaternion,it.pivot.scale);it.pivot.updateMatrixWorld(true);
-            const b0=.15,CL=1.2,Hh=it.r1[1]-it.r1[0],rv=it.r1[0]+Hh*(u-b0-2.75)/CL,sd2=portrait?1:SIDE[k];
+            const b0=.15,CL=1.2,Hh=it.r1[1]-it.r1[0],rv=it.r1[0]+Hh*(u-b0-3.95)/CL,sd2=portrait?1:SIDE[k];
             setU(it.U,it.FV,it.IV,rv);it.model.visible=rv>it.r1[0];it.U.uDim.value=1;
             if(rv<it.r1[1]+Hh*.6){partW(it,it.MB.multiplyMatrices(it.MD,it.SKT));ow.copy(it.FV.o).applyMatrix4(it.MD);
               const pc=it.pivot.position;v1.set(1,0,0).applyQuaternion(C.quaternion);v2.set(0,1,0).applyQuaternion(C.quaternion);
               sw0.copy(pc).addScaledVector(v1,sd2*6.5).addScaledVector(v2,4.2);sw0.z+=2;
               e3v.subVectors(C.position,pc).normalize();e2v.copy(v2).multiplyScalar(.8).addScaledVector(e3v,.6).normalize();e3v.crossVectors(v1,e2v).normalize();cp.subVectors(sw0,pc);
-              ci=cubeRun({tg:it.tg,n:it.tg.length,off:it.off,PW:it.PW,u,mode:1,F:it.FV,inv:it.IV,rv,H:Hh,dur:CL,sz:it.cf.cs,q:it.qd,ctr:pc,R0:it.Rb*1.35,d0:b0,f0:it.r1[0],Ow:ow,peel:it.peel,vx:-sd2,src:sw0,e1:v1,e2:e2v,e3:e3v,a0:Math.atan2(cp.dot(e2v),cp.dot(v1))},ci)}}
+              ci=cubeRun({tg:it.tg,n:it.tg.length,off:it.off,PW:it.PW,u,mode:1,F:it.FV,inv:it.IV,rv,H:Hh,dur:CL,sz:it.cf.cs,q:it.qd,ctr:pc,R0:it.Rb*1.35,d0:b0,f0:it.r1[0],Ow:ow,peel:it.peel,vx:-sd2,src:sw0,e1:v1,e2:e2v,e3:e3v,a0:Math.atan2(cp.dot(e2v),cp.dot(v1))},ci);
+              if(u<b0+4.4){const a0=Math.atan2(cp.dot(e2v),cp.dot(v1));exv.copy(pc).addScaledVector(v1,-sd2*7).addScaledVector(v2,1.5);exv.z-=12;
+                ci=flowRun({u,d0:b0,c:pc,src:sw0,e1:v1,e2:e2v,e3:e3v,a0,vx:-sd2,R0:it.Rb*1.35,ex:exv,sz:it.cf.cs,tg:it.tg},ci)}}}
           else it.pivot.visible=false}
         if(!fin)return;
         // finale: elk onderdeel staat al op zijn plek in de camera; enkel de blokjes stromen samen

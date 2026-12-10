@@ -3,10 +3,10 @@
   let seen=false;try{seen=localStorage.getItem("a6-intro")==="1"}catch(e){}
   const RMi=matchMedia("(prefers-reduced-motion:reduce)").matches;
   let R=null,skipped=false,raf=0;
-  function done(){try{localStorage.setItem("a6-intro","1")}catch(e){}ov.classList.add("out");document.documentElement.classList.remove("intro-on");dispatchEvent(new Event("a6-intro-done"));setTimeout(()=>{cancelAnimationFrame(raf);ov.remove();if(R){R.dispose();R.forceContextLoss&&R.forceContextLoss()}},900)}
+  function done(){try{window.__introAudio&&window.__introAudio.pause()}catch(e){}try{localStorage.setItem("a6-intro","1")}catch(e){}ov.classList.add("out");document.documentElement.classList.remove("intro-on");dispatchEvent(new Event("a6-intro-done"));setTimeout(()=>{cancelAnimationFrame(raf);ov.remove();if(R){R.dispose();R.forceContextLoss&&R.forceContextLoss()}},900)}
   if(seen||RMi||!ov){if(ov)ov.remove();document.documentElement.classList.remove("intro-on");return}
   function skip(){if(skipped)return;skipped=true;done()}
-  ov.addEventListener("click",skip);{const nv=document.querySelector("nav");if(nv)nv.addEventListener("click",()=>{if(!skipped)skip()})}addEventListener("keydown",e=>{if(e.key==="Escape")skip()});
+  let gate=null;ov.addEventListener("click",()=>{if(gate){const g=gate;gate=null;g();return}skip()});{const nv=document.querySelector("nav");if(nv)nv.addEventListener("click",()=>{if(!skipped)skip()})}addEventListener("keydown",e=>{if(e.key==="Escape")skip()});
   let guard=setTimeout(skip,20000);
   A6THREE(true).then(()=>Promise.race([document.fonts&&document.fonts.load?Promise.all([document.fonts.load("500 40px Inter"),document.fonts.load("700 40px Inter")]).catch(()=>0):0,new Promise(r=>setTimeout(r,1500))])).then(run).catch(e=>{console.error("intro",e&&e.stack||e);skip()});
 
@@ -20,10 +20,10 @@
   // ---- tijdlijn (s) ----
   // productreis: de camera glijdt rustig naar voren langs de onderdelen. Elk onderdeel komt uit het donker tevoorschijn in een lichtveeg (geen blokjes, geen cuts),
   // TV = de glijvlucht naar het volgende onderdeel, H = rustig moment (onderdeel rechts, tekst links)
-  const PRES=2.0,SL=[{TV:1.7,H:4.0},{TV:1.6,H:3.9},{TV:1.6,H:3.9},{TV:1.6,H:4.1},{TV:1.6,H:4.1}],A=[];
+  const PRES=2.0,VO=[9.3, 10.16, 10.42, 8.2, 9.38],SL=[1.7,1.6,1.6,1.6,1.6].map((tv,k)=>({TV:tv,H:VO[k]+1.7-tv})),A=[];
   {let a=PRES;SL.forEach(s=>{A.push(a);s.TH=s.TV;s.E=s.TV+s.H;a+=s.E})}
   // finale: aanvliegen -> alle blokjes stromen samen en de camera bouwt van onder naar boven op terwijl we er traag rond draaien -> held -> uiteenvallen, pagina komt binnen
-  const F0=A[4]+SL[4].E,FT1=F0+1.5,FR=F0+4.3,FRd=3.4,FD=FR+FRd+.15,OUT0=FD+4.6,OUTd=1.5,END=OUT0+2.1;
+  const F0=A[4]+SL[4].E,FT1=F0+1.5,FR=F0+4.3,FRd=3.4,FD=FR+FRd+.15,OUT0=FD+5.6,OUTd=1.5,END=OUT0+2.1;
   const CAPC=["left","right","left","right","left"],SIDE=[1,-1,1,-1,1];
   // productreis in de diepte: elk onderdeel op zijn eigen plek langs -z, de camera vliegt naar voren
   const DZ=30;
@@ -377,6 +377,10 @@
       comp.render();
       if(t>=END&&!skipped){skipped=true;done()}
     }
-    ov.classList.add("go");t0=performance.now();raf=requestAnimationFrame(frame);window.__introEND=END;
+    const au=new Audio("vo.mp3");au.preload="auto";
+    function go(){ov.classList.add("go");const b=ov.querySelector(".snd");if(b)b.remove();t0=performance.now();raf=requestAnimationFrame(frame);window.__introEND=END;try{au.currentTime=0;au.play().catch(()=>{})}catch(e){}}
+    window.__introAudio=au;
+    if(typeof window.__it==="number"){go();return}
+    au.play().then(()=>{au.pause();au.currentTime=0;go()}).catch(()=>{const b=document.createElement("div");b.className="snd";b.innerHTML="<b>▶</b><span>Klik om te starten</span><i>met geluid</i>";ov.appendChild(b);gate=go});
   }
 })();

@@ -49,6 +49,10 @@ LG='data:image/png;base64,'+base64.b64encode(open('tests/logo_mask.png','rb').re
 rep('</head>','<script>try{if(localStorage.getItem("a6-intro")!=="1"&&!matchMedia("(prefers-reduced-motion:reduce)").matches)document.documentElement.classList.add("intro-on")}catch(e){document.documentElement.classList.add("intro-on")}</script>\n</head>')
 rep('<body>','<body>\n<div id="intro" aria-hidden="true"><canvas id="introcv"></canvas><div id="intropres"><b class="lg" role="img" aria-label="DJI"></b><span>presents</span></div><div id="introcap" class="cap"></div><span class="skip">Klik om over te slaan</span></div>')
 icss=""" #intro{display:none}
+#intro .snd{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:14px;color:#f4f4f6;font-weight:300;letter-spacing:.04em;animation:sndin 1s ease both}
+#intro .snd b{display:grid;place-items:center;width:84px;height:84px;border-radius:50%;border:1px solid #ffffff55;font-size:26px;font-weight:400;padding-left:5px;box-shadow:0 0 40px #ffffff18}
+#intro .snd span{font-size:20px}#intro .snd i{font-style:normal;font-size:11px;color:#8e8e94;letter-spacing:.22em;text-transform:uppercase}
+@keyframes sndin{from{opacity:0}}
 #intropres span{align-self:center}\n#intropres b.lg{display:inline-block;height:clamp(62px,8.8vw,140px);aspect-ratio:481/288;align-self:center;-webkit-background-clip:border-box;background-clip:border-box;-webkit-mask:url(LGURL) center/contain no-repeat;mask:url(LGURL) center/contain no-repeat}
 html.intro-on{overflow:hidden}
 html.intro-on nav{z-index:210;animation:navin 1.1s cubic-bezier(.2,.8,.2,1) .5s both}

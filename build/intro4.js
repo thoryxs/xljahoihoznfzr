@@ -165,7 +165,7 @@
       {sz:1.5,n:1000,cs:.045,rel:[-1.15,-.75,1.3],relP:[-.55,-1.0,1.1],sc:1,scP:.75,rot:[.04,-.25,0],spin:.22,sh1:[-.6,-.08,11.5],sh2:[2.6,.38,11],rev:{o:[.5,.5,0],s:[.25,.25,1],n:.12,f:3},peel:[0,0,1]},
       {sz:2.15,n:1300,cs:.045,rel:[0,0,0],relP:[0,0,0],sc:1,scP:.85,rot:[.18,-.45,.12],spin:.4,sh1:[.6,-.05,8],sh2:[-.45,.55,7.5],rev:{o:[.5,.5,0],s:[.3,.3,1],n:.12,f:3.5},peel:[0,0,1]}];
     CF.forEach(c=>c.noex=1);
-    const IT=[lensM,P.sensor(),P.battery(),P.screen(5.7,3.3,.32),P.screen(2.5,2.6,.3,true),P.sd()].map((m,i)=>mkItem(m,CF[i]));
+    const IT=[lensM,P.sensor(),P.battery(),P.screen(5.7,3.3,.06),P.screen(2.5,2.6,.06,true),P.sd()].map((m,i)=>mkItem(m,CF[i]));
     const SLOT=[0,1,2,3,3,4],SLI=[0,1,2,3,5];
     const ASM=[ANC.lens,ANC.sensor,ANC.battery,{p:new T.Vector3(0,.15,-fz),r:new T.Euler(0,Math.PI,0),s:1},{p:new T.Vector3(-2.05,.55,fz),r:new T.Euler(0,0,0),s:1},ANC.sd];
     const AX=(x,y,z)=>new T.Vector3(x,y,z);

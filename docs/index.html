@@ -781,7 +781,7 @@ vec3 sdPert(vec3 sp,vec3 sn,vec2 dh,float fd){vec3 sx=dFdx(sp),sy=dFdy(sp),r1=cr
   const PRES=2.0,SL=[{AR:1.5,S1:1.45,S2:1.3,H:3.4},{AR:1.4,S1:1.4,S2:1.3,H:3.3},{AR:1.4,S1:1.4,S2:1.3,H:3.3},{AR:1.4,S1:1.4,S2:1.3,H:3.5},{AR:1.4,S1:1.4,S2:1.3,H:3.3}],A=[];
   {let a=PRES;SL.forEach(s=>{A.push(a);s.T1=s.AR;s.T2=s.T1+s.S1;s.TH=s.T2+s.S2;s.E=s.TH+s.H;s.B=s.T2;s.V=s.S2-.1;a+=s.E})}
   // finale: aankomst -> drie cuts terwijl alle blokjes uit 5 richtingen samenkomen -> golf vanaf de lens -> held -> camera valt uiteen en de pagina komt binnen
-  const F0=A[4]+SL[4].E,FT1=F0+1.4,FT2=FT1+1.45,FR=FT2+1.3,FRd=1.6,FD=FR+FRd+.15,OUT0=FD+4.6,OUTd=1.5,END=OUT0+2.1;
+  const F0=A[4]+SL[4].E,FT1=F0+1.4,FT2=FT1+1.45,FT3=FT2+1.4,FR=F0+2.3,FRd=3.4,FD=FR+FRd+.15,OUT0=FD+4.6,OUTd=1.5,END=OUT0+2.1;
   const CAPC=["left","left","left","left","left"];
   // productreis in de diepte: elk onderdeel op zijn eigen plek langs -z, de camera vliegt naar voren
   const DZ=30;
@@ -932,7 +932,9 @@ vec3 sdPert(vec3 sp,vec3 sn,vec2 dh,float fd){vec3 sx=dFdx(sp),sy=dFdy(sp),r1=cr
     const BODY={pivot:camG,model:camBare,U:mkU()};camG.add(camBare);patch(camBare,BODY.U);camG.visible=false;
     BODY.tg=sample(camG,2600);BODY.off=OFF;OFF+=2600;BODY.PW=[camG.matrixWorld];
     // golf van de finale: vertrekt vanuit de lens en loopt als een bol over de hele camera
-    const FF={o:new T.Vector3().copy(ANC.lens.p).add(new T.Vector3(0,0,.6)),s:new T.Vector3(1,1,1),n:.35,f:1.3};
+    // golf van de finale: klimt van onder naar boven over de hele camera, met grillige hoogteverschillen
+    const bb=new T.Box3();BODY.tg.forEach(g=>bb.expandByPoint(g.p));const bc0=bb.getCenter(new T.Vector3());
+    const FF={o:new T.Vector3(bc0.x,bb.min.y-.6,bc0.z),s:new T.Vector3(.28,1,.28),n:.5,f:1.1};
     let FFr=[1e9,-1e9];BODY.tg.forEach(g=>{const v=fld(FF,g.p);FFr[0]=Math.min(FFr[0],v);FFr[1]=Math.max(FFr[1],v)});FFr=[FFr[0]-.05,FFr[1]+.05];const HF=FFr[1]-FFr[0];
 
     // ---- kubusjes ----
@@ -968,7 +970,7 @@ vec3 sdPert(vec3 sp,vec3 sn,vec2 dh,float fd){vec3 sx=dFdx(sp),sy=dFdy(sp),r1=cr
         if(mode===2){const b=(fv+jt-rv)/H*dur;
           if(b>0){nn.subVectors(tv,o.bc).normalize();cp.subVectors(C.position,tv).normalize();nn.addScaledVector(cp,.55);nn.x+=(cr.r2-.5)*.8;nn.y+=(cr.r3-.5)*.8+.15;nn.z+=(cr.r4-.5)*.8;nn.normalize();const e=Math.pow(b,1.5);o3.position.copy(tv).addScaledVector(nn,e*(2.6+cr.r*2.6));
             o3.quaternion.copy(qq).slerp(cr.q,ss(0,1.2,b));sc=sz*ss(0,.14,b)*(1-ss(.9,1.6,b))*(cr.r>.94?1.4:1)}}
-        else{const dl=(o.d0||0)+(bd?bd[i]*.45:cr.r3*.35)+cr.r4*.55*(o.spr||1),du=1.15+cr.r5*.6,x=(u-dl)/du;
+        else{const dl=o.climb?o.d0+cl((fv-o.f0)/H)*o.climb+cr.r4*.3:(o.d0||0)+(bd?bd[i]*.45:cr.r3*.35)+cr.r4*.55,du=o.climb?.95+cr.r5*.45:1.15+cr.r5*.6,x=(u-dl)/du;
           if(x>0){const xe=Math.min(x,1),e=1-Math.pow(1-xe,4),a=1-e,kk=(off+i)%5,R=o.R0*(1+cr.r*.35);
             s0.copy(o.ctr).addScaledVector(D5[kk],R);s0.x+=(cr.r2-.5)*R*.28;s0.y+=(cr.r3-.5)*R*.28;s0.z+=(cr.r4-.5)*R*.28;
             cp.addVectors(s0,tv).multiplyScalar(.5).addScaledVector(S5[kk],R*(.28+cr.r2*.3));
@@ -1008,9 +1010,25 @@ vec3 sdPert(vec3 sp,vec3 sn,vec2 dh,float fd){vec3 sx=dFdx(sp),sy=dFdy(sp),r1=cr
       if(i===0){const op=bell(u-s.TH-.25,.35,.25,.45);ud.aperture(.35+.6*op)}   // lens: diafragma gaat even open en dicht
       eu.set(rx,ry,rz);q1.setFromEuler(eu);vP.set(x,y,z);vS.setScalar(sc);it.MD.compose(vP,q1,vS);it.qd.copy(q1);it.IV.copy(it.MD).invert()}
     // ---- camera: reis-shot (rechtdoor naar voren) en cut-shots (draait naar rechts rond het onderdeel) ----
-    function camPath(z,t){const py=portrait?.3:.45;C.position.set(0,py+Math.sin(t*.11)*.1,z);C.lookAt(Math.sin(t*.13)*.12,py-.25,z-30)}
-    function orbit(c,sh,x,a0=0){const pk=portrait?1.5:1,az=a0+sh[0]+.5*x,el=sh[1]-.06*x,r=sh[2]*(1-.08*x)*pk;
-      C.position.set(c.x+r*Math.sin(az)*Math.cos(el),c.y+r*Math.sin(el),c.z+r*Math.cos(az)*Math.cos(el));C.lookAt(c)}
+    function camPath(z,t,P,L){const py=portrait?.3:.45;P.set(0,py+Math.sin(t*.11)*.1,z);L.set(Math.sin(t*.13)*.12*14/30,P.y-.25*14/30,z-14)}
+    function orbit(c,sh,x,a0,P,L){const pk=portrait?1.5:1,az=a0+sh[0]+.22*x,el=sh[1]-.03*x,r=sh[2]*(1-.05*x)*pk;
+      P.set(c.x+r*Math.sin(az)*Math.cos(el),c.y+r*Math.sin(el),c.z+r*Math.cos(az)*Math.cos(el));L.copy(c)}
+    // shotlijst: traag als de camera op een onderdeel focust, snelle zwiep (TRW s) bij elke wissel
+    const TRW=.62,P0=new T.Vector3(),L0=new T.Vector3(),P1=new T.Vector3(),L1=new T.Vector3(),sA0=new T.Spherical(),sB0=new T.Spherical(),SHOTS=[];
+    {const tc=new T.Vector3();
+      for(let k=0;k<5;k++){const s=SL[k],a=A[k],cf=IT[SLI[k]].cf,sc=()=>slotC(k,tc);
+        SHOTS.push({a:k?a:-99,sw:false,f:(t,P,L)=>{sc();const D=HD(),zs=tc.z+DZ+D-.6,ze=tc.z+D+6.5;camPath(zs+(ze-zs)*fwd((t-a)/s.AR),t,P,L)}});
+        SHOTS.push({a:a+s.T1,sw:true,f:(t,P,L)=>{sc();orbit(tc,cf.sh1,(t-a-s.T1)/s.S1,cf.rot[1],P,L)}});
+        SHOTS.push({a:a+s.T2,sw:true,f:(t,P,L)=>{sc();orbit(tc,cf.sh2,(t-a-s.T2)/s.S2,cf.rot[1],P,L)}});
+        SHOTS.push({a:a+s.TH,sw:true,f:(t,P,L)=>{sc();camPath(tc.z+HD()+.8-1.4*cl((t-a-s.TH)/s.H,0,1.3),t,P,L)}})}
+      SHOTS.push({a:F0,sw:false,f:(t,P,L)=>{const D=HD(),zs=-4*DZ+D-.6,ze=fcc.z+D+8;camPath(zs+(ze-zs)*fwd((t-F0)/(FT1-F0)),t,P,L)}});
+      SHOTS.push({a:FT1,sw:true,f:(t,P,L)=>orbit(fcc,[-.95,-.12,11.5],(t-FT1)/(FT2-FT1),camG.rotation.y,P,L)});
+      SHOTS.push({a:FT2,sw:true,f:(t,P,L)=>orbit(fcc,[.55,.7,14],(t-FT2)/(FT3-FT2),camG.rotation.y,P,L)});
+      SHOTS.push({a:FT3,sw:true,f:(t,P,L)=>orbit(fcc,[-.15,.04,13.5],(t-FT3)/(FD-FT3),camG.rotation.y,P,L)});
+      SHOTS.push({a:FD,sw:true,f:(t,P,L)=>{const fo=eio((t-FD+.4)/(END-FD+.4)),fy=portrait?.5:1,ang=.2+Math.sin(t*.13)*.04-fo*.3,dist=19.4+fo*5.4;
+        P.set(fcc.x+Math.sin(ang)*dist,fcc.y+1.2-fo*.3,fcc.z+Math.cos(ang)*dist);L.set(fcc.x,fcc.y-.05-.65*fy,fcc.z)}})}
+    const shotIx=t=>{let j=0;for(let i=0;i<SHOTS.length;i++)if(t>=SHOTS[i].a)j=i;return j};
+    const camAt=(t,P,L)=>SHOTS[shotIx(t)].f(t,P,L);
     let camScale=.62;
     const qC=new T.Quaternion(),qW=new T.Quaternion(),aw=new T.Vector3(),FOw=new T.Vector3(),ow=new T.Vector3(),invCam=new T.Matrix4(),gp=new T.Vector3(),MF=new T.Matrix4(),cc=new T.Vector3(),cc2=new T.Vector3(),fcc=new T.Vector3();
     // ---- captions (typewriter op intro-tijd) ----
@@ -1031,18 +1049,14 @@ vec3 sdPert(vec3 sp,vec3 sn,vec2 dh,float fd){vec3 sx=dFdx(sp),sy=dFdy(sp),r1=cr
       pres.style.filter=`blur(${((1-pIn)*10+pOut*8).toFixed(2)}px)`;pres.style.setProperty("--g",(130-ease((t-.9)/1.1)*160).toFixed(1)+"%");
       fcc.copy(FC);fcc.y+=.2;
       // camera
-      {const D=HD();
-        if(t<F0){let k=0;for(let j=0;j<5;j++)if(t>=A[j])k=j;const s=SL[k],u=t-A[k];slotC(k,cc);const sh=IT[SLI[k]].cf;
-          if(u<s.T1){const zs=cc.z+DZ+D-.6,ze=cc.z+D+6.5;camPath(zs+(ze-zs)*fwd(u/s.AR),t)}
-          else if(u<s.T2)orbit(cc,sh.sh1,(u-s.T1)/s.S1,sh.rot[1]);
-          else if(u<s.TH)orbit(cc,sh.sh2,(u-s.T2)/s.S2,sh.rot[1]);
-          else camPath(cc.z+D+.8-1.4*((u-s.TH)/s.H),t)}
-        else if(t<FT1){const zs=-4*DZ+D-.6,ze=fcc.z+D+8;camPath(zs+(ze-zs)*fwd((t-F0)/(FT1-F0)),t)}
-        else if(t<FT2)orbit(fcc,[-.95,-.12,11.5],(t-FT1)/(FT2-FT1),camG.rotation.y);
-        else if(t<FR)orbit(fcc,[.55,.85,10.5],(t-FT2)/(FR-FT2),camG.rotation.y);
-        else if(t<FD)orbit(fcc,[-.15,.04,10],(t-FR)/(FD-FR),camG.rotation.y);
-        else{const fo=eio((t-FD+.4)/(END-FD+.4)),fy=portrait?.5:1,ang=.2+Math.sin(t*.13)*.04-fo*.3,dist=19.4+fo*5.4;
-          C.position.set(fcc.x+Math.sin(ang)*dist,fcc.y+1.2-fo*.3,fcc.z+Math.cos(ang)*dist);C.lookAt(fcc.x,fcc.y-.05-.65*fy,fcc.z)}
+      {camAt(t,P0,L0);
+        // overgang: de vorige shot zwiept snel en vloeiend naar de nieuwe (rond het onderwerp, niet erdoor)
+        const j=shotIx(t),sh=SHOTS[j],x=t-sh.a;
+        if(j>0&&sh.sw&&x<TRW){const w=eio(x/TRW),pv=SHOTS[j-1];pv.f(t,P1,L1);
+          sA0.setFromVector3(P1.sub(L1));sB0.setFromVector3(P0.sub(L0));L0.lerpVectors(L1,L0,w);
+          let dt=sB0.theta-sA0.theta;dt=Math.atan2(Math.sin(dt),Math.cos(dt));
+          sA0.radius=Math.exp(Math.log(sA0.radius)*(1-w)+Math.log(sB0.radius)*w);sA0.phi+=(sB0.phi-sA0.phi)*w;sA0.theta+=dt*w;P0.setFromSpherical(sA0).add(L0)}
+        C.position.copy(P0);C.lookAt(L0);
         C.rotateZ(Math.sin(t*.2)*.01)}
       S.userData.dust.position.x=Math.sin(t*.05)*.8;S.userData.dust.position.y=Math.sin(t*.1)*.3;
       let ci=0;
@@ -1070,12 +1084,12 @@ vec3 sdPert(vec3 sp,vec3 sn,vec2 dh,float fd){vec3 sx=dFdx(sp),sy=dFdy(sp),r1=cr
           if(i===0)it.model.userData.aperture(.35);setU(it.U,FF,invCam,uRF);it.model.visible=t>=FR;
           if(t>FD+.2&&(i===1||i===2||i===5))it.pivot.visible=false}
         partW(it,it.MB.multiplyMatrices(MF,it.SK));
-        if(t<FR+FRd+.7)ci=cubeRun({tg:it.tg,n:FINN[i],off:it.off,PW:it.PW,u:t-F0,mode:t<FR?0:1,F:FF,inv:invCam,rv:RV,H:HF,dur:FRd,sz:.055,q:qW,ctr:fcc,R0:16,d0:.1+i*.1,spr:1.5,Ow:FOw},ci);
+        if(t<FR+FRd+.7)ci=cubeRun({tg:it.tg,n:FINN[i],off:it.off,PW:it.PW,u:t-F0,mode:1,F:FF,inv:invCam,rv:RV,H:HF,dur:FRd,sz:.055,q:qW,ctr:fcc,R0:16,d0:.5,climb:3.4,f0:FFr[0],Ow:FOw},ci);
         else if(t>=OUT0&&(i===0||i===3||i===4))ci=cubeRun({tg:it.tg,n:FINN[i],off:it.off,PW:it.PW,u:0,mode:2,F:FF,inv:invCam,rv:RO,H:HF,dur:OUTd,sz:.055,q:qW,bc:camG.position},ci)});
       // behuizing: stroomt uit dezelfde 5 richtingen
       camG.visible=t>=FR-.02;
       if(fin){setU(BODY.U,FF,invCam,uRF);
-        if(t<FR+FRd+.7)ci=cubeRun({tg:BODY.tg,n:BODY.tg.length,off:BODY.off,PW:BODY.PW,u:t-F0,mode:t<FR?0:1,F:FF,inv:invCam,rv:RV,H:HF,dur:FRd,sz:.055,q:qCam,ctr:fcc,R0:16,d0:.3,spr:1.5,Ow:FOw},ci);
+        if(t<FR+FRd+.7)ci=cubeRun({tg:BODY.tg,n:BODY.tg.length,off:BODY.off,PW:BODY.PW,u:t-F0,mode:1,F:FF,inv:invCam,rv:RV,H:HF,dur:FRd,sz:.055,q:qCam,ctr:fcc,R0:16,d0:.5,climb:3.4,f0:FFr[0],Ow:FOw},ci);
         else if(t>=OUT0)ci=cubeRun({tg:BODY.tg,n:BODY.tg.length,off:BODY.off,PW:BODY.PW,u:0,mode:2,F:FF,inv:invCam,rv:RO,H:HF,dur:OUTd,sz:.055,q:qCam,bc:camG.position},ci)}
       updStars(t);hideFrom(ci);cubes.instanceMatrix.needsUpdate=true;cubes.instanceColor.needsUpdate=true;
       // lichtveeg + strip-softbox + achtergrondgloed + lensglinster

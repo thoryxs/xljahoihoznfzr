@@ -109,7 +109,7 @@ vec3 sdPert(vec3 sp,vec3 sn,vec2 dh,float fd){vec3 sx=dFdx(sp),sy=dFdy(sp),r1=cr
   function rrect(w,h,r){const s=new T.Shape(),x=-w/2,y=-h/2;s.moveTo(x+r,y);s.lineTo(x+w-r,y);s.quadraticCurveTo(x+w,y,x+w,y+r);s.lineTo(x+w,y+h-r);s.quadraticCurveTo(x+w,y+h,x+w-r,y+h);s.lineTo(x+r,y+h);s.quadraticCurveTo(x,y+h,x,y+h-r);s.lineTo(x,y+r);s.quadraticCurveTo(x,y,x+r,y);return s}
   function plate(w,h,d,r,mat,bev=.01){const g=new T.ExtrudeGeometry(rrect(w,h,r),{depth:Math.max(.001,d-2*bev),bevelEnabled:true,bevelSize:bev,bevelThickness:bev,bevelSegments:3,curveSegments:16});g.translate(0,0,-(d-2*bev)/2);return new T.Mesh(g,mat)}
   function lathe(pts,mat,seg=128){const m=new T.Mesh(new T.LatheGeometry(pts.map(p=>new T.Vector2(p[0],p[1])),seg),mat);m.rotation.x=Math.PI/2;return m}// as langs +z
-  function decal(w,h,draw,z,mat={}){const t=tex(Math.round(1024*w/Math.max(w,h)),Math.round(1024*h/Math.max(w,h)),draw);const m=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshPhysicalMaterial(Object.assign({map:t,transparent:true,roughness:.5,metalness:0,depthWrite:false},mat)));m.position.z=z;return m}
+  function decal(w,h,draw,z,mat={}){const t=tex(Math.round(2048*w/Math.max(w,h)),Math.round(2048*h/Math.max(w,h)),draw);t.anisotropy=R.capabilities.getMaxAnisotropy();const m=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshPhysicalMaterial(Object.assign({map:t,transparent:true,roughness:.5,metalness:0,depthWrite:false},mat)));m.position.z=z;return m}
 
   // ring (plaat met gat), van z=0 tot z=d
   function frameGeo(ow,oh,orr,iw,ih,ir,d,bev){const s=rrect(ow,oh,orr);s.holes.push(rrect(iw,ih,ir));const g=new T.ExtrudeGeometry(s,{depth:Math.max(.001,d-2*bev),bevelEnabled:bev>0,bevelSize:bev,bevelThickness:bev,bevelSegments:3,curveSegments:16});g.translate(0,0,bev);return g}
@@ -404,10 +404,42 @@ vec3 sdPert(vec3 sp,vec3 sn,vec2 dh,float fd){vec3 sx=dFdx(sp),sy=dFdy(sp),r1=cr
     const sm=sand(.9,{color:0x141518,clearcoat:.5,clearcoatRoughness:.3});
     const top=new T.Group(),pcb=new T.Group(),bot=new T.Group();G.add(top,pcb,bot);
     top.add(new T.Mesh(ext(.02),sm));top.position.z=.019;
-    top.add(decal(W-.1,H-.24,(g,w,h)=>{g.fillStyle="#1b1c1f";g.fillRect(0,0,w,h);g.fillStyle="#c40d1e";g.fillRect(0,h*.62,w,h*.38);g.fillStyle="#fff";g.font=`800 ${w*.15}px Inter,Arial,sans-serif`;g.fillText("128 GB",w*.07,h*.85);g.font=`700 ${w*.08}px Inter,Arial,sans-serif`;g.fillStyle="#e6e6e8";g.fillText("microSDXC",w*.07,h*.5);g.font=`600 ${w*.055}px Inter,Arial,sans-serif`;g.fillStyle="#9aa0a8";g.fillText("U3  V30  A2",w*.07,h*.57)},.0185,{roughness:.35,transparent:false}).translateY(-.08));
+    top.add(decal(W-.1,H-.24,(g,w,h)=>{const u=w/100;
+      // donker label met fijne korrel en licht verloop
+      let gr=g.createLinearGradient(0,0,w,h);gr.addColorStop(0,"#26272b");gr.addColorStop(.5,"#18191c");gr.addColorStop(1,"#101113");g.fillStyle=gr;g.fillRect(0,0,w,h);
+      for(let i=0;i<9000;i++){g.fillStyle=`rgba(255,255,255,${Math.random()*.035})`;g.fillRect(Math.random()*w,Math.random()*h,u*.25,u*.25)}
+      // rode band met schuine snelheidsstrepen
+      const y0=h*.6;gr=g.createLinearGradient(0,y0,0,h);gr.addColorStop(0,"#e01226");gr.addColorStop(1,"#9e0a19");g.fillStyle=gr;g.fillRect(0,y0,w,h-y0);
+      g.save();g.beginPath();g.rect(0,y0,w,h-y0);g.clip();for(let i=-4;i<14;i++){g.fillStyle=`rgba(255,255,255,${.05+(i%3)*.025})`;g.beginPath();g.moveTo(i*u*11,h);g.lineTo(i*u*11+u*4,h);g.lineTo(i*u*11+u*22,y0);g.lineTo(i*u*11+u*18,y0);g.fill()}g.restore();
+      g.fillStyle="#fff";g.fillRect(0,y0-u*.6,w,u*.6);
+      // goudkleurige 'Extreme'-balk boven
+      gr=g.createLinearGradient(0,0,w,0);gr.addColorStop(0,"#b8862e");gr.addColorStop(.5,"#f1cf7a");gr.addColorStop(1,"#a8771f");g.fillStyle=gr;g.fillRect(u*6,u*7,w-u*12,u*1.1);
+      g.fillStyle="#f4f4f6";g.font=`900 italic ${u*15}px Inter,Arial,sans-serif`;g.fillText("EXTREME",u*6,u*25);
+      g.fillStyle="#cfd2d8";g.font=`700 ${u*8}px Inter,Arial,sans-serif`;g.fillText("microSDXC",u*6,u*38);
+      g.font=`500 ${u*4}px Inter,Arial,sans-serif`;g.fillStyle="#8d939c";g.fillText("UHS-I  ·  190 MB/s  ·  4K UHD",u*6,u*45);
+      // klasse-badges: U3, V30, A2, C10
+      g.strokeStyle="#e9eaee";g.fillStyle="#e9eaee";g.lineWidth=u*.9;
+      g.beginPath();g.moveTo(u*8,u*49);g.lineTo(u*8,u*55);g.arc(u*12,u*55,u*4,Math.PI,0,true);g.lineTo(u*16,u*49);g.stroke();g.font=`800 ${u*4.6}px Inter,Arial,sans-serif`;g.fillText("3",u*10.6,u*55.6);
+      g.strokeRect(u*20,u*49,u*12,u*8);g.font=`800 ${u*5}px Inter,Arial,sans-serif`;g.fillText("V30",u*21,u*55.3);
+      g.strokeRect(u*35,u*49,u*9,u*8);g.fillText("A2",u*36.3,u*55.3);
+      g.beginPath();g.arc(u*52,u*53,u*4.2,Math.PI*.25,Math.PI*1.85);g.stroke();g.font=`800 ${u*4}px Inter,Arial,sans-serif`;g.fillText("10",u*49.6,u*54.6);
+      // capaciteit in de rode band
+      g.fillStyle="#fff";g.font=`900 ${u*17}px Inter,Arial,sans-serif`;g.fillText("128",u*6,h-u*10);g.font=`800 ${u*9}px Inter,Arial,sans-serif`;g.fillText("GB",u*40,h-u*10);
+      g.font=`600 ${u*3.2}px Inter,Arial,sans-serif`;g.fillStyle="rgba(255,255,255,.75)";g.fillText("SDSQXAA-128G · 2412 · EU",u*6,h-u*3.5);
+      // fijne krasjes
+      g.strokeStyle="rgba(255,255,255,.05)";g.lineWidth=u*.15;for(let i=0;i<40;i++){const x=Math.random()*w,y=Math.random()*h,l=u*(2+Math.random()*10),a=Math.random()*6.28;g.beginPath();g.moveTo(x,y);g.lineTo(x+Math.cos(a)*l,y+Math.sin(a)*l);g.stroke()}
+    },.0185,{roughness:.32,clearcoat:.6,clearcoatRoughness:.25,transparent:false}).translateY(-.08));
+    // gegoten rand rond het label en een greepribbel bovenaan
+    {const rim=new T.Mesh(new T.BoxGeometry(W-.06,.012,.004),new T.MeshStandardMaterial({color:0x2a2b2f,roughness:.5,metalness:.2}));rim.position.set(0,H/2-.155,.031);top.add(rim);
+      for(let i=0;i<9;i++){const r=new T.Mesh(new T.BoxGeometry(.05,.008,.006),new T.MeshStandardMaterial({color:0x1c1d20,roughness:.6}));r.position.set(-.1+i*.065,H/2-.06,.031);top.add(r)}}
     const pm=new T.Mesh(ext(.008,.002),new T.MeshPhysicalMaterial({color:0x0f3a24,roughness:.45,clearcoat:.7}));pm.scale.set(.95,.95,1);pcb.add(pm);
     [[0,-.22,.78,.6],[.17,.38,.34,.3]].forEach(([x,y,w,h])=>{const c=RB(w,h,.03,.012,ICM(),2);c.position.set(x,y,.018);pcb.add(c)});
-    pcb.add(decal(.9,1.2,(g,w,h)=>{g.clearRect(0,0,w,h);g.strokeStyle="rgba(214,178,94,.8)";g.lineWidth=w*.012;for(let i=0;i<8;i++){const x=w*(.1+i*.11);g.beginPath();g.moveTo(x,0);g.lineTo(x,h*.12);g.lineTo(w*.5+(x-w*.5)*.5,h*.24);g.stroke()}},.0055,{roughness:.4,metalness:.5}));
+    pcb.add(decal(.9,1.2,(g,w,h)=>{g.clearRect(0,0,w,h);g.lineCap=g.lineJoin="round";
+      g.strokeStyle="rgba(214,178,94,.85)";g.lineWidth=w*.012;for(let i=0;i<8;i++){const x=w*(.1+i*.11);g.beginPath();g.moveTo(x,0);g.lineTo(x,h*.12);g.lineTo(w*.5+(x-w*.5)*.5,h*.24);g.stroke()}
+      g.strokeStyle="rgba(120,190,140,.35)";g.lineWidth=w*.006;for(let i=0;i<46;i++){let x=Math.random()*w,y=h*(.25+Math.random()*.7);g.beginPath();g.moveTo(x,y);for(let k=0;k<4;k++){if(k%2)x+=(Math.random()-.5)*w*.3;else y+=(Math.random()-.5)*h*.2;g.lineTo(x,y)}g.stroke()}
+      for(let i=0;i<120;i++){const x=Math.random()*w,y=h*(.2+Math.random()*.78);g.fillStyle="#d9b765";g.beginPath();g.arc(x,y,w*.009,0,7);g.fill();g.fillStyle="#08130c";g.beginPath();g.arc(x,y,w*.004,0,7);g.fill()}
+      g.fillStyle="rgba(230,230,235,.7)";g.font=`600 ${w*.035}px Inter,Arial,sans-serif`;g.fillText("U1",w*.1,h*.95);g.fillText("NAND0",w*.55,h*.33);g.fillText("TP3",w*.8,h*.95)},.0055,{roughness:.4,metalness:.5}));
+    [[-.3,.1],[-.22,.1],[-.14,.1],[.32,-.62],[.4,-.62],[-.38,-.62],[.36,.05],[.36,.13],[-.36,.3],[-.28,.3]].forEach(([x,y],i)=>{const c=RB(.05,.025,.02,.004,i%3?new T.MeshStandardMaterial({color:0x6b5a46,roughness:.6}):ICM(),1);c.position.set(x,y,.012);pcb.add(c);[-1,1].forEach(sx=>{const e=new T.Mesh(new T.BoxGeometry(.012,.027,.021),M.gold());e.position.set(x+sx*.025,y,.012);pcb.add(e)})});
     bot.add(new T.Mesh(ext(.02),sm));bot.position.z=-.019;
     for(let i=0;i<8;i++){const c=RB(.08,.24,.01,.004,M.gold(),1);c.position.set(-W/2+.13+i*.12,H/2-.22,-.019);bot.add(c)}
     G.userData={name:"sd",size:1.5};

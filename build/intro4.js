@@ -23,7 +23,7 @@
   const PRES=2.0,SL=[{TV:1.7,H:4.0},{TV:1.6,H:3.9},{TV:1.6,H:3.9},{TV:1.6,H:4.1},{TV:1.6,H:4.1}],A=[];
   {let a=PRES;SL.forEach(s=>{A.push(a);s.TH=s.TV;s.E=s.TV+s.H;a+=s.E})}
   // finale: aanvliegen -> alle blokjes stromen samen en de camera bouwt van onder naar boven op terwijl we er traag rond draaien -> held -> uiteenvallen, pagina komt binnen
-  const F0=A[4]+SL[4].E,FT1=F0+1.5,FR=F0+2.3,FRd=3.4,FD=FR+FRd+.15,OUT0=FD+4.6,OUTd=1.5,END=OUT0+2.1;
+  const F0=A[4]+SL[4].E,FT1=F0+1.5,FR=F0+4.3,FRd=3.4,FD=FR+FRd+.15,OUT0=FD+4.6,OUTd=1.5,END=OUT0+2.1;
   const CAPC=["left","right","left","right","left"],SIDE=[1,-1,1,-1,1];
   // productreis in de diepte: elk onderdeel op zijn eigen plek langs -z, de camera vliegt naar voren
   const DZ=30;
@@ -36,7 +36,7 @@
     const T=THREE,cv=document.getElementById("introcv"),cap=document.getElementById("introcap"),pres=document.getElementById("intropres");
     try{R=new T.WebGLRenderer({canvas:cv,antialias:false,powerPreference:"high-performance"})}catch(e){return skip()}
     if(!R||!R.getContext())return skip();
-    const DPR=Math.min(devicePixelRatio||1,2);R.setPixelRatio(DPR);R.outputEncoding=T.LinearEncoding;R.toneMapping=T.NoToneMapping;R.physicallyCorrectLights=true;R.setClearColor(0,1);
+    const DPR=Math.min(3,Math.max(devicePixelRatio||1,3840/Math.max(innerWidth,innerHeight)));R.setPixelRatio(DPR);R.outputEncoding=T.LinearEncoding;R.toneMapping=T.NoToneMapping;R.physicallyCorrectLights=true;R.setClearColor(0,1);
     const S=new T.Scene(),C=new T.PerspectiveCamera(28,1,1,300);
     // studio-omgeving: zwart met softboxen (productfotografie) -> strakke reflecties en randlicht
     {const e=new T.Scene();e.add(new T.Mesh(new T.BoxGeometry(40,40,40),new T.MeshBasicMaterial({color:0x000000,side:T.BackSide})));
@@ -92,8 +92,8 @@
     function patch(root,U){root.traverse(o=>{if(!o.isMesh)return;const mats=Array.isArray(o.material)?o.material:[o.material];
       const nm=mats.map(m0=>{const m=m0.clone();if(m0.userData.sdk)m.extensions={derivatives:true};m.onBeforeCompile=sh=>{P.sdPatch(sh,m);for(const k in U)sh.uniforms[k]=U[k];
         sh.vertexShader="uniform mat4 uInv;varying vec3 vIp;\n"+sh.vertexShader.replace("#include <project_vertex>","#include <project_vertex>\n vec4 wq=vec4(transformed,1.);\n#ifdef USE_INSTANCING\n wq=instanceMatrix*wq;\n#endif\n vIp=(uInv*modelMatrix*wq).xyz;");
-        sh.fragmentShader="uniform float uRev,uN,uF,uDim;uniform vec3 uO,uS;varying vec3 vIp;\n"+NZG+sh.fragmentShader.replace("#include <clipping_planes_fragment>","#include <clipping_planes_fragment>\n {vec3 q=vIp*uF;float fv=length((vIp-uO)*uS)+uN*(nz(q)+.5*nz(q*2.3+vec3(4.1,1.7,2.9)));if(fv>uRev)discard;}").replace("#include <dithering_fragment>","gl_FragColor.rgb*=uDim;\n#include <dithering_fragment>")};
-        m.customProgramCacheKey=()=>"rev7"+m0.type+(m0.map?1:0)+(m0.transparent?1:0)+(m0.userData.sdk?"s":"");return m});o.material=Array.isArray(o.material)?nm:nm[0]})}
+        sh.fragmentShader="float gEg=0.;uniform float uRev,uN,uF,uDim;uniform vec3 uO,uS;varying vec3 vIp;\n"+NZG+sh.fragmentShader.replace("#include <clipping_planes_fragment>","#include <clipping_planes_fragment>\n {vec3 q=vIp*uF;float fv=length((vIp-uO)*uS)+uN*(nz(q)+.5*nz(q*2.3+vec3(4.1,1.7,2.9)));if(fv>uRev)discard;gEg=(1.-smoothstep(0.,.07,uRev-fv))*step(uRev,90.);}").replace("#include <dithering_fragment>","gl_FragColor.rgb*=uDim;gl_FragColor.rgb+=vec3(.5,.66,1.)*gEg*.55;\n#include <dithering_fragment>")};
+        m.customProgramCacheKey=()=>"rev8"+m0.type+(m0.map?1:0)+(m0.transparent?1:0)+(m0.userData.sdk?"s":"");return m});o.material=Array.isArray(o.material)?nm:nm[0]})}
     function norm(model,size){const g=new T.Group(),b=new T.Box3().setFromObject(model),c=b.getCenter(new T.Vector3());model.position.sub(c);g.add(model);g.userData.c=c.clone();g.userData.k=size/Math.max(b.max.x-b.min.x,b.max.y-b.min.y);return g}
     // oppervlak-sampling (gewogen naar oppervlak)
     function sample(root,n){root.updateMatrixWorld(true);const inv=new T.Matrix4().copy(root.matrixWorld).invert(),tris=[];let tot=0;const a=new T.Vector3(),b=new T.Vector3(),c=new T.Vector3(),m=new T.Matrix4(),im=new T.Matrix4();
@@ -177,7 +177,7 @@
     // golf van de finale: vertrekt vanuit de lens en loopt als een bol over de hele camera
     // golf van de finale: klimt van onder naar boven over de hele camera, met grillige hoogteverschillen
     const bb=new T.Box3();BODY.tg.forEach(g=>bb.expandByPoint(g.p));const bc0=bb.getCenter(new T.Vector3());
-    const FF={o:new T.Vector3(bc0.x,bb.min.y-.6,bc0.z),s:new T.Vector3(.28,1,.28),n:.5,f:1.1};
+    const FF={o:new T.Vector3(bc0.x,bb.min.y-.6,bc0.z),s:new T.Vector3(.28,1,.28),n:.16,f:1.1};
     let FFr=[1e9,-1e9];BODY.tg.forEach(g=>{const v=fld(FF,g.p);FFr[0]=Math.min(FFr[0],v);FFr[1]=Math.max(FFr[1],v)});FFr=[FFr[0]-.05,FFr[1]+.05];const HF=FFr[1]-FFr[0];
 
     // ---- kubusjes ----
@@ -214,13 +214,9 @@
           if(b>0){nn.subVectors(tv,o.bc).normalize();cp.subVectors(C.position,tv).normalize();nn.addScaledVector(cp,.55);nn.x+=(cr.r2-.5)*.8;nn.y+=(cr.r3-.5)*.8+.15;nn.z+=(cr.r4-.5)*.8;nn.normalize();const e=Math.pow(b,1.5);o3.position.copy(tv).addScaledVector(nn,e*(2.6+cr.r*2.6));
             o3.quaternion.copy(qq).slerp(cr.q,ss(0,1.2,b));sc=sz*ss(0,.14,b)*(1-ss(.9,1.6,b))*(cr.r>.94?1.4:1)}}
         else{const fr=cl((fv-o.f0)/H),VX=!!o.vx,dl=VX?o.d0+cr.r4*.45:o.climb?o.d0+cl((fv-o.f0)/H)*o.climb+cr.r4*.3:(o.d0||0)+(bd?bd[i]*.45:cr.r3*.35)+cr.r4*.55,du=VX?1.5+fr*1.3+cr.r5*.35:o.climb?.95+cr.r5*.45:1.15+cr.r5*.6,x=(u-dl)/du;
-          if(x>0&&VX){// zwerm: komt uit een hoek, draait rondjes rond de plek en landt laag per laag
-            const xe=Math.min(x,1),Rr=o.R0*(.85+cr.r*.35),c=o.ctr,an=o.a0+o.vx*(xe*.9+xe*xe*.7)*6.283+(cr.r2-.5)*.9;
-            s0.copy(c).addScaledVector(o.e1,Math.cos(an)*Rr).addScaledVector(o.e2,Math.sin(an)*Rr).addScaledVector(o.e3,(cr.r3-.5)*o.R0*.35+Math.sin(xe*9+cr.r*6)*.05);
-            cp.copy(o.src);cp.x+=(cr.r2-.5)*o.R0*.9;cp.y+=(cr.r3-.5)*o.R0*.6;cp.z+=(cr.r4-.5)*o.R0*.9;
-            const w1=1-ss(0,.3,xe),w2=Math.pow(ss(.48,1,xe),1.4);o3.position.copy(s0).lerp(cp,w1).lerp(tv,w2);
-            o3.quaternion.copy(cr.q).slerp(qq,sm5(w2));sc=sz*(.35+.65*ss(0,.25,x))*(cr.r>.94?1.3:1);hot=.22*(1-w2);
-            if(mode===1){const ag=(rv-fv-jt)/H*dur;if(ag>0){nn.subVectors(tv,W0v).normalize().addScaledVector(pW,.9).normalize();const e2=Math.pow(ag,1.6);o3.position.addScaledVector(nn,e2*2.2);o3.position.y-=ag*ag*.35;o3.quaternion.slerp(cr.q,ss(0,.7,ag));sc*=1-ss(0,.5,ag)}}}
+          if(VX){const ta=o.d0+.9+fr*1.6+cr.r4*.25,x2=(u-ta)/.35;
+            if(x2>0){o3.position.copy(tv);o3.quaternion.copy(qq);sc=sz*(x2<1?1+2.2*Math.pow(x2-1,3)+1.2*Math.pow(x2-1,2):1)*(cr.r>.94?1.25:1);hot=.55*Math.max(0,1-x2*.7);
+              if(mode===1){const ag=(rv-fv-jt)/H*dur;if(ag>0){const k2=ss(0,.4,ag);sc*=1-k2;hot=Math.max(hot,.7*(1-k2));nn.subVectors(tv,W0v).normalize();o3.position.addScaledVector(nn,ag*.12)}}}}
           else if(x>0){const xe=Math.min(x,1),e=1-Math.pow(1-xe,4),a=1-e,kk=(off+i)%5,R=o.R0*(1+cr.r*.35);
             if(o.rise){s0.copy(tv);s0.y-=R*(.55+cr.r2*.45);s0.x+=(cr.r3-.5)*R*.16;s0.z+=(cr.r4-.5)*R*.16;cp.addVectors(s0,tv).multiplyScalar(.5);cp.x+=(cr.r2-.5)*R*.1}
             else{s0.copy(o.ctr).addScaledVector(D5[kk],R);s0.x+=(cr.r2-.5)*R*.28;s0.y+=(cr.r3-.5)*R*.28;s0.z+=(cr.r4-.5)*R*.28;
@@ -234,11 +230,11 @@
         o3.updateMatrix();cubes.setMatrixAt(ci,o3.matrix);if(hot>0){cw.copy(g.c).lerp(WH,hot);cw.toArray(ccol,ci*3)}else g.c.toArray(ccol,ci*3)}
       return ci}
     // ---- doorstroom: extra blokjes in dezelfde zwerm die niet landen maar verder stromen naar het volgende onderdeel ----
-    const NFL=1500,FRR=[];for(let i=0;i<NFL;i++)FRR.push({r:rnd(),r2:rnd(),r3:rnd(),r4:rnd(),q:new T.Quaternion().setFromEuler(new T.Euler(rnd()*6,rnd()*6,rnd()*6))});
+    const NFL=3000,FRR=[];for(let i=0;i<NFL;i++)FRR.push({r:rnd(),r2:rnd(),r3:rnd(),r4:rnd(),q:new T.Quaternion().setFromEuler(new T.Euler(rnd()*6,rnd()*6,rnd()*6))});
     function flowRun(o,ci){const{u,c,src,e1,e2,e3,a0,vx,R0,ex,sz,tg}=o;
       for(let i=0;i<NFL&&ci<NC;i++,ci++){const f=FRR[i],dl=o.d0+f.r*1.9,x=(u-dl)/2.3;let sc=0;
         if(x>0&&x<1){const an=a0+vx*(x*1.5+x*x*.5)*6.283+(f.r2-.5)*.9,Rr=R0*(.8+f.r3*.5);
-          s0.copy(c).addScaledVector(e1,Math.cos(an)*Rr).addScaledVector(e2,Math.sin(an)*Rr).addScaledVector(e3,(f.r4-.5)*R0*.35);
+          s0.copy(c).addScaledVector(e1,Math.cos(an)*Rr).addScaledVector(e2,Math.sin(an)*Rr).addScaledVector(e3,(f.r4-.5)*R0*.5);
           cp.copy(src);cp.x+=(f.r2-.5)*R0*.9;cp.y+=(f.r3-.5)*R0*.6;cp.z+=(f.r4-.5)*R0*.9;
           tv.copy(ex);tv.x+=(f.r2-.5)*R0*1.2;tv.y+=(f.r3-.5)*R0;tv.z+=(f.r4-.5)*R0;
           const w1=1-ss(0,.25,x),w3=Math.pow(ss(.55,1,x),1.6);o3.position.copy(s0).lerp(cp,w1).lerp(tv,w3);
@@ -282,13 +278,13 @@
       for(let k=0;k<5;k++){const s=SL[k],a=A[k],sc=()=>slotC(k,tc);
         SHOTS.push({a:k?a:-99,sw:false,f:(t,P,L)=>{sc();const D=HD(),u=t-a,zs=tc.z+DZ+D-.6,zh=tc.z+D+.8;camPath(u<s.TV?zs+(zh-zs)*eio(u/s.TV):zh-1.4*cl((u-s.TV)/s.H,0,1.4),t,P,L)}})}
       SHOTS.push({a:F0,sw:false,f:(t,P,L)=>{const D=HD(),zs=-4*DZ+D-.6,ze=fcc.z+D+9;camPath(zs+(ze-zs)*eio((t-F0)/(FT1-F0+.4)),t,P,L)}});
-      SHOTS.push({a:FT1,sw:true,tr:1.6,f:(t,P,L)=>orbit(fcc,[-.95,.06,14],(t-FT1)/(FD-FT1)*3.2,camG.rotation.y,P,L)});
+      SHOTS.push({a:FT1,sw:true,tr:1.6,f:(t,P,L)=>orbit(fcc,[-.25,.06,14],(t-FT1)/(FD-FT1)*3.2,camG.rotation.y,P,L)});
       SHOTS.push({a:FD,sw:true,tr:1.6,f:(t,P,L)=>{const fo=eio((t-FD+.4)/(END-FD+.4)),fy=portrait?.5:1,ang=.2+Math.sin(t*.13)*.04-fo*.3,dist=19.4+fo*5.4;
         P.set(fcc.x+Math.sin(ang)*dist,fcc.y+1.2-fo*.3,fcc.z+Math.cos(ang)*dist);L.set(fcc.x,fcc.y-.05-.65*fy,fcc.z)}})}
     const shotIx=t=>{let j=0;for(let i=0;i<SHOTS.length;i++)if(t>=SHOTS[i].a)j=i;return j};
     const camAt=(t,P,L)=>SHOTS[shotIx(t)].f(t,P,L);
     let camScale=.62;
-    const sw0=new T.Vector3(),exv=new T.Vector3(),e2v=new T.Vector3(),e3v=new T.Vector3(),qC=new T.Quaternion(),qW=new T.Quaternion(),aw=new T.Vector3(),FOw=new T.Vector3(),ow=new T.Vector3(),invCam=new T.Matrix4(),gp=new T.Vector3(),MF=new T.Matrix4(),cc=new T.Vector3(),cc2=new T.Vector3(),fcc=new T.Vector3();
+    const fsrc=new T.Vector3(),fe1=new T.Vector3(),fe2=new T.Vector3(),fe3=new T.Vector3(),fex=new T.Vector3(),FRR0=3.9;let fa0=0;const sw0=new T.Vector3(),exv=new T.Vector3(),e2v=new T.Vector3(),e3v=new T.Vector3(),qC=new T.Quaternion(),qW=new T.Quaternion(),aw=new T.Vector3(),FOw=new T.Vector3(),ow=new T.Vector3(),invCam=new T.Matrix4(),gp=new T.Vector3(),MF=new T.Matrix4(),cc=new T.Vector3(),cc2=new T.Vector3(),fcc=new T.Vector3();
     // ---- captions (typewriter op intro-tijd) ----
     let lastK=-2,capT=0,tyH=null,tyP=null;
     function show(k,t){cap.classList.remove("on");lastK=k;if(k<0)return;const sp=SPECS[k];capT=t;
@@ -323,19 +319,21 @@
       camG.position.copy(fcc);camG.scale.setScalar(portrait?.34:camScale);
       camG.rotation.set(.14+Math.sin(t*.4)*.02,-1.0+eio((t-F0)/(END-F0))*.75,0);camG.updateMatrixWorld(true);const qCam=camG.getWorldQuaternion(new T.Quaternion());invCam.copy(camG.matrixWorld).invert();
       FOw.copy(FF.o).applyMatrix4(camG.matrixWorld);
+      if(fin){fe1.set(1,0,0).applyQuaternion(C.quaternion);const up=v2.set(0,1,0).applyQuaternion(C.quaternion);fsrc.copy(fcc).addScaledVector(fe1,8).addScaledVector(up,5);
+        fe3.subVectors(C.position,fcc).normalize();fe2.copy(up).multiplyScalar(.8).addScaledVector(fe3,.6).normalize();fe3.crossVectors(fe1,fe2).normalize();cp.subVectors(fsrc,fcc);fa0=Math.atan2(cp.dot(fe2),cp.dot(fe1))}
       const RV=FFr[0]+HF*(t-FR)/FRd,RO=FFr[1]-HF*(t-OUT0)/OUTd,uRF=t<FR?-99:t<FR+FRd?RV:t<OUT0?99:RO;
       IT.forEach((it,i)=>{const k=SLOT[i],s=SL[k],u=t-A[k],endP=k<4?A[k+1]+SL[k+1].TV*.7:FT1;
         // reis: opbouw uit 5 richtingen -> golf -> held; verdwijnt bij de cut nadat de camera voorbij is
         if(t<FR-.05){
           if(u>-.05&&t<endP){pose(it,i,t,u);it.pivot.visible=true;it.model.position.copy(it.inner.userData.c).multiplyScalar(-1);it.MD.decompose(it.pivot.position,it.pivot.quaternion,it.pivot.scale);it.pivot.updateMatrixWorld(true);
-            const b0=.15,CL=1.2,Hh=it.r1[1]-it.r1[0],rv=it.r1[0]+Hh*(u-b0-3.95)/CL,sd2=portrait?1:SIDE[k];
-            setU(it.U,it.FV,it.IV,rv);it.model.visible=rv>it.r1[0];it.U.uDim.value=1;
+            const b0=.15,CL=1.5,Hh=it.r1[1]-it.r1[0],rv=it.r1[0]+Hh*(u-b0-3.95)/CL,sd2=portrait?1:SIDE[k];
+            if(!it.FVs){it.FVs=Object.assign({},it.FV,{n:it.FV.n*.3})}setU(it.U,it.FVs,it.IV,rv);it.model.visible=rv>it.r1[0];it.U.uDim.value=1;
             if(rv<it.r1[1]+Hh*.6){partW(it,it.MB.multiplyMatrices(it.MD,it.SKT));ow.copy(it.FV.o).applyMatrix4(it.MD);
               const pc=it.pivot.position;v1.set(1,0,0).applyQuaternion(C.quaternion);v2.set(0,1,0).applyQuaternion(C.quaternion);
               sw0.copy(pc).addScaledVector(v1,sd2*6.5).addScaledVector(v2,4.2);sw0.z+=2;
               e3v.subVectors(C.position,pc).normalize();e2v.copy(v2).multiplyScalar(.8).addScaledVector(e3v,.6).normalize();e3v.crossVectors(v1,e2v).normalize();cp.subVectors(sw0,pc);
-              ci=cubeRun({tg:it.tg,n:it.tg.length,off:it.off,PW:it.PW,u,mode:1,F:it.FV,inv:it.IV,rv,H:Hh,dur:CL,sz:it.cf.cs,q:it.qd,ctr:pc,R0:it.Rb*1.35,d0:b0,f0:it.r1[0],Ow:ow,peel:it.peel,vx:-sd2,src:sw0,e1:v1,e2:e2v,e3:e3v,a0:Math.atan2(cp.dot(e2v),cp.dot(v1))},ci);
-              if(u<b0+4.4){const a0=Math.atan2(cp.dot(e2v),cp.dot(v1));exv.copy(pc).addScaledVector(v1,-sd2*7).addScaledVector(v2,1.5);exv.z-=12;
+              ci=cubeRun({tg:it.tg,n:it.tg.length,off:it.off,PW:it.PW,u,mode:1,F:it.FVs,inv:it.IV,rv,H:Hh,dur:CL,sz:it.cf.cs,q:it.qd,ctr:pc,R0:it.Rb*1.35,d0:b0,f0:it.r1[0],Ow:ow,peel:it.peel,vx:-sd2,src:sw0,e1:v1,e2:e2v,e3:e3v,a0:Math.atan2(cp.dot(e2v),cp.dot(v1))},ci);
+              if(u<b0+4.4){const a0=Math.atan2(cp.dot(e2v),cp.dot(v1));exv.copy(pc).addScaledVector(v1,sd2*2.5).addScaledVector(v2,-4.5);exv.z-=16;
                 ci=flowRun({u,d0:b0,c:pc,src:sw0,e1:v1,e2:e2v,e3:e3v,a0,vx:-sd2,R0:it.Rb*1.35,ex:exv,sz:it.cf.cs,tg:it.tg},ci)}}}
           else it.pivot.visible=false}
         if(!fin)return;
@@ -346,12 +344,14 @@
           if(i===0)it.model.userData.aperture(.35);setU(it.U,FF,invCam,uRF);it.model.visible=t>=FR;
           if(t>FD+.2&&(i===1||i===2||i===5))it.pivot.visible=false}
         partW(it,it.MB.multiplyMatrices(MF,it.SK));
-        if(t<FR+FRd+.7)ci=cubeRun({tg:it.tg,n:FINN[i],off:it.off,PW:it.PW,u:t-F0,mode:1,F:FF,inv:invCam,rv:RV,H:HF,dur:FRd,sz:.055,q:qW,ctr:fcc,R0:5.5,d0:.5,climb:3.4,f0:FFr[0],Ow:FOw,rise:1},ci);
+        if(i===3){it.pivot.visible=false;return}
+        if(t<FR+FRd+.7)ci=cubeRun({tg:it.tg,n:FINN[i],off:it.off,PW:it.PW,u:t-F0,mode:1,F:FF,inv:invCam,rv:RV,H:HF,dur:1.2,sz:.055,q:qW,ctr:fcc,R0:FRR0,d0:.5,f0:FFr[0],Ow:FOw,vx:-1,src:fsrc,e1:fe1,e2:fe2,e3:fe3,a0:fa0},ci);
         else if(t>=OUT0&&(i===0||i===3||i===4))ci=cubeRun({tg:it.tg,n:FINN[i],off:it.off,PW:it.PW,u:0,mode:2,F:FF,inv:invCam,rv:RO,H:HF,dur:OUTd,sz:.055,q:qW,bc:camG.position},ci)});
       // behuizing: stroomt uit dezelfde 5 richtingen
       camG.visible=t>=FR-.02;
       if(fin){setU(BODY.U,FF,invCam,uRF);
-        if(t<FR+FRd+.7)ci=cubeRun({tg:BODY.tg,n:BODY.tg.length,off:BODY.off,PW:BODY.PW,u:t-F0,mode:1,F:FF,inv:invCam,rv:RV,H:HF,dur:FRd,sz:.055,q:qCam,ctr:fcc,R0:5.5,d0:.5,climb:3.4,f0:FFr[0],Ow:FOw,rise:1},ci);
+        if(t<FR+FRd+.7)ci=cubeRun({tg:BODY.tg,n:BODY.tg.length,off:BODY.off,PW:BODY.PW,u:t-F0,mode:1,F:FF,inv:invCam,rv:RV,H:HF,dur:1.2,sz:.055,q:qCam,ctr:fcc,R0:FRR0,d0:.5,f0:FFr[0],Ow:FOw,vx:-1,src:fsrc,e1:fe1,e2:fe2,e3:fe3,a0:fa0},ci);
+        if(t<F0+5){fex.copy(fcc).addScaledVector(fe1,-9).addScaledVector(fe2,3);fex.z-=6;ci=flowRun({u:t-F0,d0:.5,c:fcc,src:fsrc,e1:fe1,e2:fe2,e3:fe3,a0:fa0,vx:-1,R0:FRR0,ex:fex,sz:.055,tg:BODY.tg},ci)}
         else if(t>=OUT0)ci=cubeRun({tg:BODY.tg,n:BODY.tg.length,off:BODY.off,PW:BODY.PW,u:0,mode:2,F:FF,inv:invCam,rv:RO,H:HF,dur:OUTd,sz:.055,q:qCam,bc:camG.position},ci)}
       updStars(t);hideFrom(ci);cubes.instanceMatrix.needsUpdate=true;cubes.instanceColor.needsUpdate=true;
       // lichtveeg + strip-softbox + achtergrondgloed + lensglinster

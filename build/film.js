@@ -54,16 +54,22 @@ const FP=[{k:"lens",o:P.lens(),p:ANC.lens.p,r:ANC.lens.r,s:ANC.lens.s,z:4.2},{k:
   {k:"sd",o:P.sd(),p:ANC.sd.p,r:ANC.sd.r,s:ANC.sd.s,z:-2.2},{k:"screen",o:P.screen(5.7,3.3,.06),p:V(0,.15,-fz),r:new T.Euler(0,Math.PI,0),s:1,z:-3.8}];
 const optic=new T.Mesh(new T.CircleGeometry(1.32,96),new T.MeshPhysicalMaterial({color:0x020406,metalness:.2,roughness:.04,clearcoat:1,clearcoatRoughness:0,envMapIntensity:2.2,sheen:0}));optic.position.z=.015;FP[0].o.add(optic);
 const dome=new T.Mesh(new T.SphereGeometry(1.3,96,32,0,Math.PI*2,0,.5),new T.MeshPhysicalMaterial({color:0x0a1a16,metalness:.4,roughness:.03,clearcoat:1,clearcoatRoughness:0,envMapIntensity:2.5,transparent:true,opacity:.28,depthWrite:false}));dome.rotation.x=Math.PI/2;dome.scale.z=.35;dome.position.z=.02;
+// dunne randjes: niet spiegelglad, anders 'kralen' de glimlichtjes bij het draaien (lens blijft zoals hij is)
+{const soft=o=>o.traverse(m=>{if(m.isMesh)[].concat(m.material).forEach(x=>{if(x.roughness===undefined||x.transparent||x.userData.soft)return;x.userData.soft=1;x.roughness=Math.max(x.roughness,x.metalness>.5?.34:.3);if(x.clearcoat!==undefined&&x.clearcoat>0){x.clearcoatRoughness=Math.max(x.clearcoatRoughness||0,.22)}})});
+  ["sensor","battery","screen","front","sd"].forEach(k=>soft(SO[k]));
+  // schermkaders: mat donker, dan geen kralende lichtrandjes langs de zijkant
+  const matte=g=>{const P0=g.children[0];if(P0)P0.traverse(m=>{if(m.isMesh)m.material=new T.MeshPhysicalMaterial({color:0x0c0c0e,metalness:.1,roughness:.75,clearcoat:0,envMapIntensity:.4})})};
+  [SO.screen.userData.m,SO.front.userData.m,FP[1].o,FP[5].o].forEach(matte);FP.forEach(f=>{if(f.k!=="lens")soft(f.o)});soft(body)}
 FP.forEach(f=>{rig.add(f.o);f.o.userData.inside=f.k==="sensor"||f.k==="battery"||f.k==="sd"||f.k==="screen"});
 // schermen: DJI-logo bij opstarten, dan live beeld
 let LOGO=null;{const im=new Image();im.onload=()=>{const c=document.createElement("canvas");c.width=im.width;c.height=im.height;const x=c.getContext("2d");x.drawImage(im,0,0);x.globalCompositeOperation="source-in";x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);LOGO=c};im.src="logo_mask.png"}
-function mkScr(parent,w,h,front){const Wc=front?512:1024,c=document.createElement("canvas");c.width=Wc;c.height=Math.round(Wc*h/w);const tx=new T.CanvasTexture(c);tx.encoding=T.sRGBEncoding;tx.anisotropy=8;
+function mkScr(parent,w,h,front){const Wc=front?1024:2048,c=document.createElement("canvas");c.width=Wc;c.height=Math.round(Wc*h/w);const tx=new T.CanvasTexture(c);tx.encoding=T.sRGBEncoding;tx.anisotropy=8;
   const m=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map:tx,transparent:true,opacity:0,depthWrite:false,color:new T.Color(1.4,1.4,1.4)}));m.position.z=.08;parent.add(m);return {c,x:c.getContext("2d"),tx,m,front,key:""}}
 function scrDraw(s,mode,p,sec){const key=mode+(mode==="boot"?Math.round(p*60):sec)+(LOGO?1:0);if(key===s.key)return;s.key=key;const x=s.x,W=s.c.width,H=s.c.height,rr=W*(s.front?.07:.035);
   x.clearRect(0,0,W,H);x.save();x.beginPath();x.moveTo(rr,0);x.arcTo(W,0,W,H,rr);x.arcTo(W,H,0,H,rr);x.arcTo(0,H,0,0,rr);x.arcTo(0,0,W,0,rr);x.clip();
   if(mode==="boot"){x.fillStyle="#000";x.fillRect(0,0,W,H);const lw=W*.3;
     if(LOGO){const lh=lw*LOGO.height/LOGO.width;x.save();x.shadowColor="rgba(140,180,255,.9)";x.shadowBlur=W*.025*(.4+p);x.globalAlpha=ss(0,.25,p);x.drawImage(LOGO,(W-lw)/2,H*.44-lh/2,lw,lh);x.restore()}
-    x.fillStyle="#222";x.fillRect(W*.4,H*.7,W*.2,H*.012);x.fillStyle="#cfe0ff";x.fillRect(W*.4,H*.7,W*.2*p,H*.012)}
+    const bo=1-ss(.85,1,p);if(bo>0){x.globalAlpha=bo;x.fillStyle="#222";x.fillRect(W*.4,H*.7,W*.2,H*.012);x.fillStyle="#cfe0ff";x.fillRect(W*.4,H*.7,W*.2*p,H*.012);x.globalAlpha=1}}
   else{let g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,"#0b1830");g.addColorStop(.5,"#3b4b6c");g.addColorStop(.7,"#dc8c4c");g.addColorStop(1,"#2a1c14");x.fillStyle=g;x.fillRect(0,0,W,H);
     x.fillStyle="rgba(255,214,160,.95)";x.beginPath();x.arc(W*.68,H*.64,H*.07,0,7);x.fill();
     const mt=(y0,amp,col,sd)=>{x.fillStyle=col;x.beginPath();x.moveTo(0,H);let q=sd;for(let i=0;i<=44;i++){q=(q*16807)%2147483647;x.lineTo(i/44*W,H*y0-Math.abs(Math.sin(i*.55+sd))*H*amp-q/2147483647*H*amp*.45)}x.lineTo(W,H);x.fill()};
@@ -77,7 +83,7 @@ function scrDraw(s,mode,p,sec){const key=mode+(mode==="boot"?Math.round(p*60):se
     x.strokeStyle="#fff";x.lineWidth=f*.1;x.strokeRect(W-f*3,f*.55,f*2,f*.8);x.fillStyle="#7dfc9b";x.fillRect(W-f*2.85,f*.7,f*1.55,f*.5);x.fillStyle="#fff";x.fillRect(W-f*.95,f*.78,f*.15,f*.34)}
   x.restore();s.tx.needsUpdate=true}
 const SC={big:mkScr(SO.screen.userData.m,5.45,3.05,false),fr:mkScr(SO.front.userData.m,2.2,2.3,true),fbig:mkScr(FP[5].o,5.45,3.05,false),ffr:mkScr(FP[1].o,2.2,2.3,true)};
-function scr(s,u,on,boot,live){s.m.material.opacity=on;if(on<=0)return;if(u<live)scrDraw(s,"boot",cl((u-boot)/(live-boot-.2)),0);else scrDraw(s,"live",0,Math.floor(u-live)+12)}
+function scr(s,u,on,boot,live){s.m.material.opacity=on;if(on<=0)return;if(u<live)scrDraw(s,"boot",cl((u-boot)/(live-boot-.2)),0);else scrDraw(s,"boot",1,0)}
 // lichtstreep (scan + snap-sporen)
 const lc=document.createElement("canvas");lc.width=256;lc.height=64;{const x=lc.getContext("2d");let g=x.createLinearGradient(0,0,256,0);g.addColorStop(0,"rgba(255,255,255,0)");g.addColorStop(.2,"#fff");g.addColorStop(.8,"#fff");g.addColorStop(1,"rgba(255,255,255,0)");x.fillStyle=g;x.fillRect(0,0,256,64);
   x.globalCompositeOperation="destination-in";g=x.createLinearGradient(0,0,0,64);g.addColorStop(0,"rgba(0,0,0,0)");g.addColorStop(.5,"#000");g.addColorStop(1,"rgba(0,0,0,0)");x.fillStyle=g;x.fillRect(0,0,256,64)}
@@ -159,14 +165,15 @@ function fin(u,t){rig.visible=true;rig.position.set(0,2.36,0);
 const rtS=new T.WebGLRenderTarget(RW,RH,{type:T.HalfFloatType,format:T.RGBAFormat});rtS.depthTexture=new T.DepthTexture(RW,RH);rtS.depthTexture.type=T.UnsignedIntType;
 const rtA=new T.WebGLRenderTarget(RW,RH,{type:T.FloatType,format:T.RGBAFormat}),rtB=new T.WebGLRenderTarget(RW,RH,{type:T.HalfFloatType,format:T.RGBAFormat});
 const FQ=T.FullScreenQuad||T.Pass.FullScreenQuad,VS="varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}";
-const accQ=new FQ(new T.ShaderMaterial({uniforms:{t:{value:rtS.texture},w:{value:1}},vertexShader:VS,fragmentShader:"uniform sampler2D t;uniform float w;varying vec2 v;void main(){vec4 c=texture2D(t,v);if(!(c.r>=0.)||!(c.g>=0.)||!(c.b>=0.))c=vec4(0.);gl_FragColor=vec4(min(c.rgb,vec3(30.))*w,1.);}",blending:T.AdditiveBlending,depthTest:false,depthWrite:false,transparent:true}));
+const accQ=new FQ(new T.ShaderMaterial({uniforms:{t:{value:rtS.texture},w:{value:1}},vertexShader:VS,fragmentShader:"uniform sampler2D t;uniform float w;varying vec2 v;void main(){vec4 c=texture2D(t,v);if(!(c.r>=0.)||!(c.g>=0.)||!(c.b>=0.))c=vec4(0.);vec3 x=min(c.rgb,vec3(30.));x/=1.+max(x.r,max(x.g,x.b));gl_FragColor=vec4(x*w,1.);}",blending:T.AdditiveBlending,depthTest:false,depthWrite:false,transparent:true}));
 const dofQ=new FQ(new T.ShaderMaterial({uniforms:{tC:{value:rtA.texture},tD:{value:rtS.depthTexture},px:{value:new T.Vector2(1/RW,1/RH)},nr:{value:.05},fr:{value:300},foc:{value:10},ap:{value:0},mx:{value:22*RH/1080}},vertexShader:VS,
   fragmentShader:`uniform sampler2D tC,tD;uniform vec2 px;uniform float nr,fr,foc,ap,mx;varying vec2 v;
+  vec3 iv(vec3 a){return a/max(.03,1.-max(a.r,max(a.g,a.b)));}
   float lz(vec2 q){float d=texture2D(tD,q).r;float z=d*2.-1.;return 2.*nr*fr/(fr+nr-z*(fr-nr));}
   float coc(float z){return min(mx,ap*abs(z-foc)/max(z,.01));}
-  void main(){vec3 c0=texture2D(tC,v).rgb;float cz=lz(v),cs=coc(cz);if(ap<.01){gl_FragColor=vec4(c0,1.);return;}
+  void main(){vec3 c0=iv(texture2D(tC,v).rgb);float cz=lz(v),cs=coc(cz);if(ap<.01){gl_FragColor=vec4(c0,1.);return;}
     vec3 col=c0;float tot=1.,r=.7;
-    for(int i=0;i<220;i++){if(r>=mx)break;float an=float(i)*2.39996;vec2 q=v+vec2(cos(an),sin(an))*px*r;vec3 sc=texture2D(tC,q).rgb;float sz=lz(q),scs=coc(sz);if(sz>cz)scs=clamp(scs,0.,cs*2.);
+    for(int i=0;i<220;i++){if(r>=mx)break;float an=float(i)*2.39996;vec2 q=v+vec2(cos(an),sin(an))*px*r;vec3 sc=iv(texture2D(tC,q).rgb);float sz=lz(q),scs=coc(sz);if(sz>cz)scs=clamp(scs,0.,cs*2.);
       float m=smoothstep(r-.7,r+.7,scs);col+=mix(col/tot,sc,m);tot+=1.;r+=1.05/r*1.8;}
     gl_FragColor=vec4(col/tot,1.);}`}));
 const bloom=new T.UnrealBloomPass(new T.Vector2(RW,RH),window.__bl??.3,.5,2.6);

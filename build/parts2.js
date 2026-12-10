@@ -28,9 +28,9 @@ window.A6P2=function(T,R){
   function brushed(r=1,o={}){const m=rep("brush",r);return new T.MeshPhysicalMaterial(Object.assign({color:0x8d9097,map:m.col,metalness:1,roughness:1,roughnessMap:m.rou,normalMap:m.nrm,normalScale:new T.Vector2(.3,.3)},o))}
   const M={
     shell:(r)=>sand(r||1),
-    satin:()=>new T.MeshPhysicalMaterial({color:0x1a1b1e,metalness:.05,roughness:.38,clearcoat:.6,clearcoatRoughness:.22}),
+    satin:()=>new T.MeshPhysicalMaterial({color:0x111214,metalness:.05,roughness:.42,clearcoat:.35,clearcoatRoughness:.3,envMapIntensity:.55}),
     rubber:()=>new T.MeshStandardMaterial({color:0x0d0d0e,roughness:.9,metalness:0}),
-    alu:()=>new T.MeshPhysicalMaterial({color:0x26272a,metalness:.9,roughness:.3,clearcoat:.3}),
+    alu:()=>new T.MeshPhysicalMaterial({color:0x1d1e21,metalness:.9,roughness:.34,clearcoat:.25,envMapIntensity:.7}),
     chrome:()=>new T.MeshPhysicalMaterial({color:0xd7d9dc,metalness:1,roughness:.12}),
     gold:()=>new T.MeshPhysicalMaterial({color:0xe6b65e,metalness:1,roughness:.2}),
     red:()=>new T.MeshPhysicalMaterial({color:0xd0141f,metalness:.3,roughness:.35,clearcoat:.8}),
@@ -72,7 +72,8 @@ window.A6P2=function(T,R){
   const SDK={plastic:[[.3,.07,.1,.6],[.35,1,.7,.35]],rubber:[[.3,.1,.09,.3],[.12,1.8,.45,.5]],sand:[[.3,.05,.08,.5],[.22,.35,.9,.3]],
     metal:[[.3,.03,.06,.5],[.65,.45,.5,.2]],chrome:[[.3,0,.02,.65],[.5,.2,.25,.15]],gold:[[.3,.03,.06,.4],[.3,.25,.3,.1]],
     ceramic:[[.3,.07,.09,.4],[.2,.8,.5,.25]],pcb:[[.3,.05,.08,.35],[.15,.9,.4,.2]],glass:[[.3,0,0,.9],[.22,0,0,.35]],gloss:[[.3,0,.02,.6],[.25,0,.2,.2]],decal:[[.3,.03,.03,.35],[.08,0,0,.15]]};
-  for(const k of ['plastic','rubber','sand','metal','ceramic','pcb']){const q=SDK[k];q[0][1]*=1.45;q[0][2]*=1.35;q[1][1]*=1.35}
+  for(const k of ['plastic','rubber','sand','metal','ceramic','pcb','gold']){const q=SDK[k];q[0][1]*=3.2;q[0][2]*=2.6;q[0][3]*=1.5;q[1][0]*=1.8;q[1][1]*=2.6;q[1][3]*=1.6}
+  for(const k of ['chrome','gloss','glass']){const q=SDK[k];q[0][3]*=1.5;q[1][0]*=1.6;q[1][3]*=1.6}
   const SDV="varying vec3 vSdP,vSdN;\n",SDF=`uniform sampler2D tSD;uniform vec4 uSDa,uSDb;uniform vec2 uSDm;varying vec3 vSdP,vSdN;
 vec4 sdTri(vec3 p,vec3 w){return texture2D(tSD,p.yz)*w.x+texture2D(tSD,p.zx+vec2(.37,.11))*w.y+texture2D(tSD,p.xy+vec2(.71,.53))*w.z;}
 vec3 sdPert(vec3 sp,vec3 sn,vec2 dh,float fd){vec3 sx=dFdx(sp),sy=dFdy(sp),r1=cross(sy,sn),r2=cross(sn,sx);float det=dot(sx,r1)*fd;vec3 gr=sign(det)*(dh.x*r1+dh.y*r2);return normalize(abs(det)*sn-gr);}
@@ -175,7 +176,7 @@ vec3 sdPert(vec3 sp,vec3 sn,vec2 dh,float fd){vec3 sx=dFdx(sp),sy=dFdy(sp),r1=cr
   // ---------- LENS (naar productfoto) ----------
   // stukken (van achter naar voor): houder + kraag · IR-filter · achterste lensgroep met spoel (meebewegend diafragma) · diafragma · voorste element · O-ring · kap met glas
   function lens(){const G=new T.Group(),Lz=[0,0,-.35,-.65,-.95,-.98,0],L=Lz.map(z=>{const g=new T.Group();g.position.z=z;G.add(g);return g});
-    const B=M.satin(),SH=new T.MeshPhysicalMaterial({color:0x1c1d1f,roughness:.62,clearcoat:.2,clearcoatRoughness:.5}),dk=new T.MeshStandardMaterial({color:0x09090a,roughness:.6});
+    const B=M.satin(),SH=new T.MeshPhysicalMaterial({color:0x121315,roughness:.6,clearcoat:.15,clearcoatRoughness:.5,envMapIntensity:.5}),dk=new T.MeshStandardMaterial({color:0x09090a,roughness:.6});
     // 6: kraag met schroefdraad + vierkante houder met schroefjes en flex
     L[6].add(lathe([[1.2,-.5],[1.62,-.5],[1.62,-.05],[1.58,0],[1.2,0]],SH));
     for(let i=0;i<6;i++)L[6].add(lathe([[1.62,-.46+i*.07],[1.648,-.445+i*.07],[1.62,-.43+i*.07]],SH,96));
@@ -281,7 +282,7 @@ vec3 sdPert(vec3 sp,vec3 sn,vec2 dh,float fd){vec3 sx=dFdx(sp),sy=dFdy(sp),r1=cr
     [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(([sx,sy])=>{const s=new T.Mesh(new T.CylinderGeometry(.09,.09,.03,24),M.chrome());s.rotation.x=Math.PI/2;s.position.set(sx*1.2,sy*1.2,-.235);P[0].add(s)});
     // 1: print 34×34×1,6 mm
     const pr=rep("sand",.6);
-    P[1].add(at(plate(3.4,3.4,.16,.12,new T.MeshPhysicalMaterial({color:0x10141c,roughness:.5,roughnessMap:pr.rou,normalMap:pr.nrm,normalScale:new T.Vector2(.12,.12),clearcoat:.85,clearcoatRoughness:.16}),.012),V3(0,0,-.08)));
+    P[1].add(at(plate(3.4,3.4,.16,.12,new T.MeshPhysicalMaterial({color:0x07100b,roughness:.55,roughnessMap:pr.rou,normalMap:pr.nrm,normalScale:new T.Vector2(.25,.25),clearcoat:.6,clearcoatRoughness:.28,envMapIntensity:.6}),.012),V3(0,0,-.08)));
     P[1].add(decal(3.38,3.38,(g,w,h)=>{g.clearRect(0,0,w,h);const u=w/33.8,X=v=>w/2+v*u,Y=v=>h/2+v*u;
       g.fillStyle="rgba(150,160,180,.09)";for(let a=-16.2;a<16.3;a+=1.2)for(let b=-16.2;b<16.3;b+=1.2){g.beginPath();g.arc(X(a),Y(b),u*.13,0,7);g.fill()}
       for(let sd=0;sd<4;sd++){g.save();g.translate(w/2,h/2);g.rotate(sd*Math.PI/2);g.lineJoin=g.lineCap="round";

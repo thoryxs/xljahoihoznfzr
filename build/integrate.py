@@ -42,12 +42,12 @@ s=s[:i]+js+s[k:]
 s=s.replace('<script>const ANC=','<script>const FR=%s;\nconst A6GLB="%s";\nconst ANC='%(json.dumps(fr),base64.b64encode(open('blender/action6.glb','rb').read()).decode()),1)
 
 G=base64.b64encode(open('blender/action6.glb','rb').read()).decode()
-intro=open('build/parts.js').read()+'\n'+open('build/parts2.js').read()+'\n'+open('build/intro4.js').read()+'\n'+open('build/cammode.js').read()
+intro=open('build/parts.js').read()+'\n'+open('build/parts2.js').read()+'\n'+open('build/intro_v.js').read()+'\n'+open('build/cammode.js').read()
 import os
 VSRC=os.environ.get('VSRC','intro.mp4')
 LG='data:image/png;base64,'+base64.b64encode(open('tests/logo_mask.png','rb').read()).decode()
 rep('</head>','<script>try{if(localStorage.getItem("a6-intro")!=="1"&&!matchMedia("(prefers-reduced-motion:reduce)").matches)document.documentElement.classList.add("intro-on")}catch(e){document.documentElement.classList.add("intro-on")}</script>\n</head>')
-rep('<body>','<body>\n<div id="intro" aria-hidden="true"><canvas id="introcv"></canvas><div id="intropres"><b class="lg" role="img" aria-label="DJI"></b><span>presents</span></div><div id="introcap" class="cap"></div><span class="skip">Klik om over te slaan</span></div>')
+rep('<body>','<body>\n<div id="intro" aria-hidden="true"><video id="introvid" src="intro.mp4" muted playsinline preload="auto"></video><div id="intropres"><b class="lg" role="img" aria-label="DJI"></b><span>presents</span></div><div id="introcap" class="cap"></div><span class="skip">Klik om over te slaan</span></div>')
 icss=""" #intro{display:none}
 #intro .snd{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:14px;color:#f4f4f6;font-weight:300;letter-spacing:.04em;animation:sndin 1s ease both}
 #intro .snd b{display:grid;place-items:center;width:84px;height:84px;border-radius:50%;border:1px solid #ffffff55;font-size:26px;font-weight:400;padding-left:5px;box-shadow:0 0 40px #ffffff18}
@@ -60,6 +60,8 @@ html.intro-on #snow{z-index:205;opacity:.75}
 @keyframes navin{from{opacity:0;transform:translateY(-100%)}}
 html.intro-on #intro{font-family:Inter,"Helvetica Neue",system-ui,sans-serif;font-feature-settings:"ss01","cv11";display:block;position:fixed;inset:0;z-index:200;background:rgba(0,0,0,var(--bg,1));cursor:pointer}
 #introcv{position:absolute;inset:0;width:100%;height:100%;display:block;background:#000}
+#introvid{position:absolute;inset:0;width:100%;height:100%;display:block;background:#000;object-fit:cover}
+@media(orientation:portrait){#introvid{object-fit:contain}}
 #intropres b{background:linear-gradient(105deg,#d9d9dc 0%,#d9d9dc 40%,#fff 47%,#fff 50%,#d9d9dc 57%,#d9d9dc 100%);background-size:300% 100%;background-position:var(--g,130%) 0;-webkit-background-clip:text;background-clip:text;color:transparent}
 #intro::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(120% 90% at 50% 50%,transparent 55%,rgba(0,0,0,.65));opacity:var(--bg,1)}
 #intro .skip{position:absolute;left:50%;bottom:28px;transform:translateX(-50%);font-size:11px;font-weight:400;color:#ffffff55;letter-spacing:.18em;text-transform:uppercase;opacity:0;transition:opacity .6s}

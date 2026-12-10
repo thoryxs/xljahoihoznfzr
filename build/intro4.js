@@ -37,7 +37,7 @@
     const T=THREE,cv=document.getElementById("introcv"),cap=document.getElementById("introcap"),pres=document.getElementById("intropres");
     try{R=new T.WebGLRenderer({canvas:cv,antialias:false,powerPreference:"high-performance"})}catch(e){return skip()}
     if(!R||!R.getContext())return skip();
-    const DPR=Math.min(3,Math.max(devicePixelRatio||1,3840/Math.max(innerWidth,innerHeight)));R.setPixelRatio(DPR);R.outputEncoding=T.LinearEncoding;R.toneMapping=T.NoToneMapping;R.physicallyCorrectLights=true;R.setClearColor(0,1);
+    const DPR=Math.min(2,Math.max(devicePixelRatio||1,2560/Math.max(innerWidth,innerHeight)));R.setPixelRatio(DPR);R.outputEncoding=T.LinearEncoding;R.toneMapping=T.NoToneMapping;R.physicallyCorrectLights=true;R.setClearColor(0,1);
     const S=new T.Scene(),C=new T.PerspectiveCamera(28,1,1,300);
     // studio-omgeving: zwart met softboxen (productfotografie) -> strakke reflecties en randlicht
     {const e=new T.Scene();e.add(new T.Mesh(new T.BoxGeometry(40,40,40),new T.MeshBasicMaterial({color:0x000000,side:T.BackSide})));
@@ -49,8 +49,8 @@
       const pm=new T.PMREMGenerator(R);S.environment=pm.fromScene(e,.02).texture;pm.dispose()}
     const CAMZ=21.6;S.fog=new T.Fog(0x000000,28,70);
     const key=new T.DirectionalLight(0xfff2e6,1.8);key.position.set(-5,9,7);S.add(key);
-    const rim=new T.DirectionalLight(0xbfd6ff,6);rim.position.set(8,3,-7);S.add(rim);
-    const rim2=new T.DirectionalLight(0xffe6d0,2.4);rim2.position.set(-9,1,-5);S.add(rim2);
+    const rim=new T.DirectionalLight(0xa9c8ff,8);rim.position.set(8,3,-7);S.add(rim);
+    const rim2=new T.DirectionalLight(0xffd9b8,3.4);rim2.position.set(-9,1,-5);S.add(rim2);
     const fill=new T.DirectionalLight(0xffffff,.25);fill.position.set(3,-4,8);S.add(fill);
     // lichtveeg (zoals in een productreclame): glijdt over elk onderdeel tijdens zijn moment
     const swp=new T.DirectionalLight(0xf4f7ff,0);S.add(swp);
@@ -61,23 +61,35 @@
     const bgc=document.createElement("canvas");bgc.width=bgc.height=256;{const x=bgc.getContext("2d"),gr=x.createRadialGradient(128,128,0,128,128,128);gr.addColorStop(0,"rgba(255,255,255,1)");gr.addColorStop(.2,"rgba(255,255,255,.7)");gr.addColorStop(.5,"rgba(255,255,255,.22)");gr.addColorStop(.78,"rgba(255,255,255,.05)");gr.addColorStop(1,"rgba(255,255,255,0)");x.fillStyle=gr;x.fillRect(0,0,256,256)}
     const bgl=new T.Mesh(new T.PlaneGeometry(1,1),new T.MeshBasicMaterial({map:new T.CanvasTexture(bgc),color:0x000000,transparent:true,blending:T.AdditiveBlending,depthWrite:false,fog:false}));bgl.position.z=-14;bgl.scale.set(19,15,1);bgl.renderOrder=-1;S.add(bgl);
     // stofdeeltjes voor diepte
-    {const n=6000,g=new T.BufferGeometry(),p=new Float32Array(n*3);for(let i=0;i<n;i++){p[i*3]=(Math.random()-.5)*40;p[i*3+1]=(Math.random()-.5)*28;p[i*3+2]=30-Math.random()*(5*DZ+60)}g.setAttribute("position",new T.BufferAttribute(p,3));
+    {const n=14000,g=new T.BufferGeometry(),p=new Float32Array(n*3);for(let i=0;i<n;i++){p[i*3]=(Math.random()-.5)*40;p[i*3+1]=(Math.random()-.5)*28;p[i*3+2]=30-Math.random()*(5*DZ+60)}g.setAttribute("position",new T.BufferAttribute(p,3));
       const sc=document.createElement("canvas");sc.width=sc.height=64;const x=sc.getContext("2d"),gr=x.createRadialGradient(32,32,0,32,32,32);gr.addColorStop(0,"rgba(255,235,215,.9)");gr.addColorStop(1,"rgba(255,235,215,0)");x.fillStyle=gr;x.fillRect(0,0,64,64);
-      const dust=new T.Points(g,new T.PointsMaterial({map:new T.CanvasTexture(sc),size:.07,transparent:true,opacity:.16,depthWrite:false,blending:T.AdditiveBlending}));S.add(dust);S.userData.dust=dust}
+      const dust=new T.Points(g,new T.PointsMaterial({map:new T.CanvasTexture(sc),size:.06,transparent:true,opacity:.2,depthWrite:false,blending:T.AdditiveBlending}));S.add(dust);S.userData.dust=dust}
 
+    // bokeh: grote, wazige lichtbolletjes dicht bij de camera (onscherpe voorgrond)
+    {const n=260,g=new T.BufferGeometry(),p=new Float32Array(n*3),c=new Float32Array(n*3);for(let i=0;i<n;i++){const sd=Math.random()<.5?-1:1;p[i*3]=sd*(2.5+Math.random()*7);p[i*3+1]=(Math.random()-.4)*7;p[i*3+2]=25-Math.random()*(5*DZ+30);const w=Math.random();c[i*3]=.6+.4*w;c[i*3+1]=.7+.15*w;c[i*3+2]=1-.3*w}
+      g.setAttribute("position",new T.BufferAttribute(p,3));g.setAttribute("color",new T.BufferAttribute(c,3));
+      const bc=document.createElement("canvas");bc.width=bc.height=128;const x=bc.getContext("2d"),gr=x.createRadialGradient(64,64,0,64,64,62);gr.addColorStop(0,"rgba(255,255,255,.55)");gr.addColorStop(.72,"rgba(255,255,255,.42)");gr.addColorStop(.86,"rgba(255,255,255,.7)");gr.addColorStop(1,"rgba(255,255,255,0)");x.fillStyle=gr;x.fillRect(0,0,128,128);
+      const bk=new T.Points(g,new T.PointsMaterial({map:new T.CanvasTexture(bc),size:.9,vertexColors:true,transparent:true,opacity:.07,depthWrite:false,blending:T.AdditiveBlending,fog:false}));S.add(bk);S.userData.bokeh=bk}
+    // lichtbundels (zoals licht door stof in een donkere studio) + zachte nevel over de grond
+    const beamC=document.createElement("canvas");beamC.width=128;beamC.height=512;{const x=beamC.getContext("2d");for(let i=0;i<128;i++){const d=Math.abs(i-64)/64,a=Math.pow(1-d,2.2);const g=x.createLinearGradient(0,0,0,512);g.addColorStop(0,`rgba(255,255,255,${a})`);g.addColorStop(.55,`rgba(255,255,255,${a*.35})`);g.addColorStop(1,"rgba(255,255,255,0)");x.fillStyle=g;x.fillRect(i,0,1,512)}
+      x.globalCompositeOperation="destination-out";for(let i=0;i<60;i++){x.fillStyle=`rgba(0,0,0,${Math.random()*.35})`;x.fillRect(Math.random()*128,0,1+Math.random()*3,512)}}
+    const beamT=new T.CanvasTexture(beamC),BEAM=[];for(let i=0;i<3;i++){const m=new T.Mesh(new T.PlaneGeometry(1,1),new T.MeshBasicMaterial({map:beamT,color:0x000000,transparent:true,blending:T.AdditiveBlending,depthWrite:false,fog:false,side:T.DoubleSide}));m.visible=false;S.add(m);BEAM.push(m)}
+    const mistC=document.createElement("canvas");mistC.width=mistC.height=256;{const x=mistC.getContext("2d");for(let i=0;i<40;i++){const cx=40+Math.random()*176,cy=60+Math.random()*136,r=30+Math.random()*60,g=x.createRadialGradient(cx,cy,0,cx,cy,r);g.addColorStop(0,"rgba(255,255,255,.12)");g.addColorStop(1,"rgba(255,255,255,0)");x.fillStyle=g;x.fillRect(0,0,256,256)}}
+    const MIST=[];for(let i=0;i<7;i++){const m=new T.Mesh(new T.PlaneGeometry(1,1),new T.MeshBasicMaterial({map:new T.CanvasTexture(mistC),color:0x000000,transparent:true,blending:T.AdditiveBlending,depthWrite:false,fog:false}));m.visible=false;m.userData={ph:Math.random()*6.28,ox:(Math.random()-.5)*12,oy:-1.8-Math.random()*1.4,oz:-2-Math.random()*6,s:7+Math.random()*7};S.add(m);MIST.push(m)}
     // post: render (MSAA) -> bloom -> grade (ACES, sRGB, vignet, korrel)
     const W0=innerWidth,H0=innerHeight;
     const rt=(!window.__nomsaa&&R.capabilities.isWebGL2&&T.WebGLMultisampleRenderTarget)?new T.WebGLMultisampleRenderTarget(W0*DPR,H0*DPR,{format:T.RGBAFormat,type:T.HalfFloatType}):undefined;if(rt)rt.samples=4;
     const comp=new T.EffectComposer(R,rt);comp.addPass(new T.RenderPass(S,C));comp.addPass(new T.ShaderPass({uniforms:{tDiffuse:{value:null}},vertexShader:"varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",fragmentShader:"uniform sampler2D tDiffuse;varying vec2 v;void main(){vec4 c=texture2D(tDiffuse,v);if(!(c.r>=0.)||!(c.g>=0.)||!(c.b>=0.))c=vec4(0.);gl_FragColor=vec4(min(c.rgb,vec3(6.)),1.);}"}));
     const bloom=new T.UnrealBloomPass(new T.Vector2(W0,H0),.18,.4,1.1);comp.addPass(bloom);if(window.__nobloom)bloom.enabled=false;
-    const grade=new T.ShaderPass({uniforms:{tDiffuse:{value:null},uT:{value:0},uFade:{value:1}},vertexShader:"varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
-      fragmentShader:`uniform sampler2D tDiffuse;uniform float uT,uFade;varying vec2 v;
+    const grade=new T.ShaderPass({uniforms:{tDiffuse:{value:null},uT:{value:0},uFade:{value:1},uBar:{value:0}},vertexShader:"varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
+      fragmentShader:`uniform sampler2D tDiffuse;uniform float uT,uFade,uBar;varying vec2 v;
       vec3 aces(vec3 x){return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}
       float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
       void main(){vec2 d=v-.5;float k=dot(d,d);vec2 o=d*.0007*(.3+k*2.);vec3 c=vec3(texture2D(tDiffuse,v+o).r,texture2D(tDiffuse,v).g,texture2D(tDiffuse,v-o).b);
-        vec3 st=vec3(0.);for(int i=1;i<=12;i++){float f=float(i),w=exp(-f*.28);vec2 q=vec2(f*.011,0.);st+=(max(texture2D(tDiffuse,v+q).rgb-1.2,0.)+max(texture2D(tDiffuse,v-q).rgb-1.2,0.))*w;}
-        
-        c=aces(c*.85);c=pow(c,vec3(1./2.2));c*=1.-smoothstep(.12,.8,k)*.7;c+=(h(v*1800.+fract(uT*7.))-.5)*.02;gl_FragColor=vec4(c*uFade,1.);}`});
+        vec2 px=vec2(dFdx(v.x),dFdy(v.y));vec3 bl=(texture2D(tDiffuse,v+vec2(px.x,0.)).rgb+texture2D(tDiffuse,v-vec2(px.x,0.)).rgb+texture2D(tDiffuse,v+vec2(0.,px.y)).rgb+texture2D(tDiffuse,v-vec2(0.,px.y)).rgb)*.25;c+=(c-bl)*.45;
+        vec3 st=vec3(0.);for(int i=1;i<=10;i++){float f=float(i),w=exp(-f*.3);vec2 q=vec2(f*.0045,0.);st+=(max(texture2D(tDiffuse,v+q).rgb-2.2,0.)+max(texture2D(tDiffuse,v-q).rgb-2.2,0.))*w;}
+        c+=st*vec3(.35,.55,1.)*.12;
+        c=aces(c*.85);c=pow(c,vec3(1./2.2));c*=1.-smoothstep(.12,.8,k)*.62;c+=(h(v*1800.+fract(uT*7.))-.5)*.008;c*=step(uBar,v.y)*step(v.y,1.-uBar);gl_FragColor=vec4(c*uFade,1.);}`});
     comp.addPass(grade);
 
     const P=A6P2(T,R);
@@ -212,8 +224,8 @@
     let FFr=[1e9,-1e9];BODY.tg.forEach(g=>{const v=fld(FF,g.p);FFr[0]=Math.min(FFr[0],v);FFr[1]=Math.max(FFr[1],v)});FFr=[FFr[0]-.05,FFr[1]+.05];const HF=FFr[1]-FFr[0];
 
     // ---- kubusjes ----
-    const NC=9400,cg=new T.RoundedBoxGeometry(1,1,1,1,.16);
-    const cubes=new T.InstancedMesh(cg,new T.MeshStandardMaterial({color:0xffffff,metalness:.55,roughness:.3}),NC);
+    const NC=9400,cg=new T.BufferGeometry();cg.setAttribute("position",new T.Float32BufferAttribute([0,.95,0,-.82,-.47,0,.82,-.47,0],3));cg.setAttribute("normal",new T.Float32BufferAttribute([0,0,1,0,0,1,0,0,1],3));
+    const cubes=new T.InstancedMesh(cg,new T.MeshStandardMaterial({color:0xffffff,metalness:.75,roughness:.2,side:T.DoubleSide,envMapIntensity:1.3}),NC);
     cubes.instanceMatrix.setUsage(T.DynamicDrawUsage);cubes.frustumCulled=false;S.add(cubes);
     const ccol=new Float32Array(NC*3);cubes.instanceColor=new T.InstancedBufferAttribute(ccol,3);cubes.instanceColor.setUsage(T.DynamicDrawUsage);
     const NCR=OFF,CR=[];for(let i=0;i<NCR;i++)CR.push({r:rnd(),r2:rnd(),r3:rnd(),r4:rnd(),r5:rnd(),q:new T.Quaternion().setFromEuler(new T.Euler(rnd()*6,rnd()*6,rnd()*6))});
@@ -394,7 +406,7 @@
           sA0.radius=Math.exp(Math.log(sA0.radius)*(1-w)+Math.log(sB0.radius)*w);sA0.phi+=(sB0.phi-sA0.phi)*w;sA0.theta+=dt*w;P0.setFromSpherical(sA0).add(L0)}
         C.position.copy(P0);C.lookAt(L0);
         C.rotateZ(Math.sin(t*.2)*.01)}
-      S.userData.dust.position.x=Math.sin(t*.05)*.8;S.userData.dust.position.y=Math.sin(t*.1)*.3;
+      S.userData.dust.position.x=Math.sin(t*.05)*.8;S.userData.bokeh.position.y=Math.sin(t*.08)*.4;S.userData.dust.position.y=Math.sin(t*.1)*.3;
       let ci=0;
       const fin=t>=F0-.05;
       // behuizing (finale)
@@ -449,6 +461,8 @@
         if(strip){strip.intensity=si*8;strip.position.set(cc.x-6.5+13*sxx,cc.y+2.4,cc.z+7.5);strip.lookAt(cc);strip.rotateZ(.25)}
         let bi=0;for(let k=0;k<5;k++){const u=t-A[k],E=SL[k].E;if(u>-.5&&u<E+.6){bi=Math.max(bi,ss(.5,2.6,u)*(1-ss(E-.2,E+.6,u)));slotC(k,cc2)}}
         if(fin){bi=Math.max(bi,ss(F0,FR,t)*(1-ss(OUT0-.2,OUT0+1,t))*1.25);cc2.copy(fcc)}
+        for(let j=0;j<3;j++){const m=BEAM[j];m.visible=bi>.003;if(m.visible){const sx=(j-1)*2.6+Math.sin(t*.2+j)*.4,a=bi*(j===1?.16:.1)*(.8+.2*Math.sin(t*.7+j*2));m.material.color.setRGB(a*.85,a*.92,a);m.position.set(cc2.x+sx,cc2.y+4.5,cc2.z-3.5);m.quaternion.copy(C.quaternion);m.rotateZ((j-1)*.32+.12);m.scale.set(2.6+j%2,16,1)}}
+        MIST.forEach((m,j)=>{m.visible=bi>.003;if(m.visible){const u2=m.userData,a=bi*.045;m.material.color.setRGB(a*.8,a*.85,a);m.position.set(cc2.x+u2.ox+Math.sin(t*.15+u2.ph)*1.5,cc2.y+u2.oy,cc2.z+u2.oz);m.quaternion.copy(C.quaternion);m.scale.set(u2.s*1.8,u2.s*.6,1)}});
         bgl.visible=bi>.003;if(bgl.visible){bgl.material.color.setRGB(.03*bi,.032*bi,.038*bi);nn.subVectors(cc2,C.position).normalize();bgl.position.copy(cc2).addScaledVector(nn,14);bgl.quaternion.copy(C.quaternion)}
         const gA=0;
         glint.visible=gA>.01;if(glint.visible){if(t<F0){const L=IT[0];gp.set(0,0,L.zf).applyMatrix4(L.MD)}else gp.set(ANC.lens.p.x,ANC.lens.p.y,ANC.lens.p.z+.62).applyMatrix4(camG.matrixWorld);
@@ -459,7 +473,7 @@
       // outro: de pagina komt zacht van de randen binnen terwijl de camera uiteenvalt (geen zwart beeld ertussen)
       {let mk="none";if(t>OUT0+.15){const y=125*(1-eio((t-OUT0-.15)/1.85)),x=Math.max(0,y-48);mk=`radial-gradient(circle at 50% 44%,#000 ${x.toFixed(2)}vmax,transparent ${y.toFixed(2)}vmax)`}
         if(mk!==lastMask){lastMask=mk;ov.style.webkitMaskImage=mk;ov.style.maskImage=mk}}
-      grade.uniforms.uT.value=t;
+      grade.uniforms.uT.value=t;{const ar=innerWidth/innerHeight;grade.uniforms.uBar.value=portrait?0:Math.max(0,(1-ar/2.2)/2)*ss(.2,1.6,t)*(1-ss(OUT0,OUT0+1.2,t))}
       comp.render();
       if(t>=END&&!skipped){skipped=true;done()}
     }

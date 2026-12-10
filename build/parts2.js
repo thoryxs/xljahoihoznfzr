@@ -24,8 +24,8 @@ window.A6P2=function(T,R){
     return TX[kind]={nrm,rou,col}}
   function rep(kind,r){const k=kind+r;if(TX[k])return TX[k];const b=maps(kind),f=t=>{const c=t.clone();c.needsUpdate=true;c.repeat.set(r,r);return c};return TX[k]={nrm:f(b.nrm),rou:f(b.rou),col:f(b.col)}}
   // gezandstraald zwart (DJI-behuizing). r = herhaling (RoundedBox-vlakken: 1, platen in eenheden: ~.15)
-  function sand(r=1,o={}){const m=rep("sand",r);return new T.MeshPhysicalMaterial(Object.assign({color:0x0b0b0d,map:m.col,metalness:0,roughness:1,roughnessMap:m.rou,normalMap:m.nrm,normalScale:new T.Vector2(.5,.5),clearcoat:.12,clearcoatRoughness:.55},o))}
-  function brushed(r=1,o={}){const m=rep("brush",r);return new T.MeshPhysicalMaterial(Object.assign({color:0x8d9097,map:m.col,metalness:1,roughness:1,roughnessMap:m.rou,normalMap:m.nrm,normalScale:new T.Vector2(.3,.3)},o))}
+  function sand(r=1,o={}){const m=rep("sand",r);return new T.MeshPhysicalMaterial(Object.assign({color:0x0b0b0d,map:m.col,metalness:0,roughness:1,roughnessMap:m.rou,normalMap:m.nrm,normalScale:new T.Vector2(.22,.22),clearcoat:.12,clearcoatRoughness:.55},o))}
+  function brushed(r=1,o={}){const m=rep("brush",r);return new T.MeshPhysicalMaterial(Object.assign({color:0x8d9097,map:m.col,metalness:1,roughness:1,roughnessMap:m.rou,normalMap:m.nrm,normalScale:new T.Vector2(.14,.14)},o))}
   const M={
     shell:(r)=>sand(r||1),
     satin:()=>new T.MeshPhysicalMaterial({color:0x111214,metalness:.05,roughness:.42,clearcoat:.35,clearcoatRoughness:.3,envMapIntensity:.55}),
@@ -88,7 +88,7 @@ vec3 sdPert(vec3 sp,vec3 sn,vec2 dh,float fd){vec3 sx=dFdx(sp),sy=dFdy(sp),r1=cr
  float sdSm=clamp((sdB.g*.7+sdA.g*.3-uSDm.x)*3.,0.,1.),sdSc=max(0.,sdA.b-uSDm.y)/(1.-uSDm.y),sdCl=sdB.a-.5,sdGr=sdA.r-.5;
  float sdK=length(fwidth(vViewPosition))/max(length(fwidth(vSdP)),1e-6);
  float sdCv=clamp(length(fwidth(sdNn))/max(length(fwidth(vSdP)),1e-6)*.035,0.,1.);
- diffuseColor.rgb*=max(.0,1.+uSDa.y*sdGr*2.4+uSDa.z*sdCl*2.2);
+ diffuseColor.rgb*=max(.0,1.+uSDa.y*sdGr*.9+uSDa.z*sdCl*1.2);
  diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*1.7+vec3(.018),uSDb.z*sdCv*.55);
  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.42,.41,.4),uSDb.w*smoothstep(.6,.95,sdA.b)*.2);`)
       .replace("#include <roughnessmap_fragment>",`#include <roughnessmap_fragment>
@@ -97,7 +97,7 @@ vec3 sdPert(vec3 sp,vec3 sn,vec2 dh,float fd){vec3 sx=dFdx(sp),sy=dFdy(sp),r1=cr
  roughnessFactor=clamp(roughnessFactor*(1.-uSDb.z*sdCv*.35),.025,1.);`)
       .replace("#include <normal_fragment_maps>",`#include <normal_fragment_maps>
  {vec3 sp=vSdP*uSDa.x,ex=dFdx(vSdP)*uSDa.x,ey=dFdy(vSdP)*uSDa.x;vec4 ax=sdTri(sp+ex,sdW),ay=sdTri(sp+ey,sdW);
-  vec3 hk=vec3(.0011*uSDb.y*mix(.15,1.,smoothstep(.12,.6,roughnessFactor)),-.0009*uSDb.x,0.)*sdK;float h0=dot(vec2(sdA.r,sdA.b),hk.xy);
+  vec3 hk=.3*vec3(.0011*uSDb.y*mix(.15,1.,smoothstep(.12,.6,roughnessFactor)),-.0009*uSDb.x,0.)*sdK;float h0=dot(vec2(sdA.r,sdA.b),hk.xy);
   normal=sdPert(-vViewPosition,normal,vec2(dot(vec2(ax.r,ax.b),hk.xy)-h0,dot(vec2(ay.r,ay.b),hk.xy)-h0),faceDirection);}`)}
   function sdKind(m){if(!m||m.isMeshBasicMaterial||m.blending===T.AdditiveBlending||m.isShaderMaterial||m.emissiveMap)return null;
     if(m.transparent&&m.map)return"decal";if(m.transparent||m.opacity<1||m.transmission>0)return"glass";

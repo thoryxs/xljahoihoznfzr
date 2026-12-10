@@ -10,7 +10,7 @@ Thor (Gent, freelance dev) maakt een kerst-verlanglijstsite voor zijn ouders: DJ
 - Hij wil topkwaliteit ("2K-intro", cinematic). Toon hem het resultaat, hij geeft eerlijke feedback.
 
 ## Structuur
-- `docs/` = de live site (GitHub Pages root): `index.html` (alles inline, ~3 MB) + `intro.mp4`.
+- `docs/` = de live site (GitHub Pages root; Pages publiceert vanaf branch `claude/kind-darwin-i1j937`, NIET van `main`: wat daar gepusht wordt, staat meteen live): `index.html` (alles inline, ~3 MB) + `intro.mp4`.
 - `build/integrate.py` bouwt `docs/index.html` uit `build/index_backup.html` (template) + `assets/tt2/` (60 turntable-frames) + `build/intro_v.js`. Draai alle scripts vanuit de root van de repo (paden zijn relatief). Tussenresultaten gaan naar `blender/out/` en `tests/out/` (genegeerd door git).
 - `build/intro.js` = vorige real-time three.js intro (cube-swarm, InstancedMesh, bloom/grade). `build/intro_v.js` = huidige video-speler + HTML-captions over `intro.mp4`.
 - `blender/` = Blender (bpy 5.x) scripts: `model.py` (procedureel Action 6-model → `action6.glb`), `scene.py`/`scene_tt.py` (bergen + 60 turntable-frames voor de hero), `r2.py` (huidige 40 s intro-render: cubes, golf-reveal, helix-finale), `post.py` (bloom/vignet). Render was CPU-only (2 cores) in de cloud → daarom 720p/12 samples. Op Thor's eigen pc kan het met GPU veel scherper: zet in de scripts `cycles.device='GPU'` en hogere samples/resolutie.

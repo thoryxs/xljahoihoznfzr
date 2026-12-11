@@ -207,7 +207,7 @@ vec3 sdPert(vec3 sp,vec3 sn,vec2 dh,float fd){vec3 sx=dFdx(sp),sy=dFdy(sp),r1=cr
     L[3].add(ap);
     // 2: voorste element: donker groen-zwart met meerlaagse coating (zachte paars/groene ringen) en kern
     L[2].add(lathe([[.7,-.3],[1.02,-.3],[1.02,.06],[.9,.1],[.72,.06]],B));
-    const fe=new T.Mesh(new T.SphereGeometry(1.6,128,64,0,Math.PI*2,0,.62),new T.MeshPhysicalMaterial({color:0x0c1a12,metalness:.3,roughness:.05,clearcoat:1,clearcoatRoughness:0,envMapIntensity:2.4,emissive:0x02060a}));fe.rotation.x=Math.PI/2;fe.position.z=-1.35;fe.scale.set(.62,.62,.62);L[2].add(fe);
+    const fe=new T.Mesh(new T.SphereGeometry(1.6,128,64,0,Math.PI*2,0,.62),new T.MeshPhysicalMaterial({color:0x0c1a12,metalness:.3,roughness:.06,clearcoat:.9,clearcoatRoughness:.02,envMapIntensity:1.7,emissive:0x02060a}));fe.rotation.x=Math.PI/2;fe.position.z=-1.35;fe.scale.set(.62,.62,.62);L[2].add(fe);
     {const cT=tex(64,256,(g,w,h)=>{const gr=g.createLinearGradient(0,0,0,h);gr.addColorStop(0,"rgba(120,255,170,0)");gr.addColorStop(.3,"rgba(140,90,255,.55)");gr.addColorStop(.55,"rgba(60,220,160,.45)");gr.addColorStop(.8,"rgba(150,100,255,.35)");gr.addColorStop(1,"rgba(120,255,170,0)");g.fillStyle=gr;g.fillRect(0,0,w,h)});
       const co=new T.Mesh(new T.SphereGeometry(1.608,96,32,0,Math.PI*2,0,.62),new T.MeshBasicMaterial({map:cT,transparent:true,opacity:.26,blending:T.AdditiveBlending,depthWrite:false}));co.rotation.x=Math.PI/2;co.position.z=-1.35;co.scale.set(.62,.62,.62);L[2].add(co)}
     const core=new T.Mesh(new T.SphereGeometry(.2,64,32),new T.MeshPhysicalMaterial({color:0x101418,metalness:.5,roughness:.05,clearcoat:1,envMapIntensity:3}));core.scale.z=.5;core.position.z=.05;L[2].add(core);
@@ -242,10 +242,10 @@ vec3 sdPert(vec3 sp,vec3 sn,vec2 dh,float fd){vec3 sx=dFdx(sp),sy=dFdy(sp),r1=cr
     const frame=plate(w+.2,h+.2,.05,r+.1,M.alu(),.015);frame.position.z=-.03;P[0].add(frame);
     P[0].add(plate(w+.14,h+.14,.1,r+.07,sand(.35,{color:0x0b0b0c,clearcoat:.7,clearcoatRoughness:.25}),.02));
     // 3: paneel (uit: diep zwart glas) + COF-strip met driver
-    const panel=plate(w,h,.024,r,new T.MeshPhysicalMaterial({color:0x020203,metalness:0,roughness:.03,clearcoat:.5,clearcoatRoughness:0,reflectivity:.45,envMapIntensity:.6}),.01);panel.position.z=.064;P[3].add(panel);
+    const panel=plate(w,h,.024,r,new T.MeshPhysicalMaterial({color:0x020203,metalness:0,roughness:.06,clearcoat:.35,clearcoatRoughness:.04,reflectivity:.25,envMapIntensity:.4}),.01);panel.position.z=.064;P[3].add(panel);
 
     // 4: dekglas met zwart masker; reflecties komen van echte lichten
-    const cg=plate(w+.1,h+.1,.028,r+.05,new T.MeshPhysicalMaterial({color:0x0b0d12,metalness:0,roughness:0,clearcoat:1,clearcoatRoughness:0,transparent:true,opacity:.22,envMapIntensity:.8,depthWrite:false}),.01);cg.position.z=.096;cg.userData.cubes=true;P[4].add(cg);
+    const cg=plate(w+.1,h+.1,.028,r+.05,new T.MeshPhysicalMaterial({color:0x0b0d12,metalness:0,roughness:.02,clearcoat:.8,clearcoatRoughness:.03,transparent:true,opacity:.18,envMapIntensity:.5,depthWrite:false}),.01);cg.position.z=.096;cg.userData.cubes=true;P[4].add(cg);
     P[4].add(decal(w-.02,h-.02,(g,W,Hh)=>{g.clearRect(0,0,W,Hh);const b=W*(front?.055:.035);g.fillStyle="rgba(14,15,18,.95)";g.beginPath();g.rect(0,0,W,Hh);g.rect(b,b*(front?1:1.1),W-2*b,Hh-2*b*(front?1:1.1));g.fill("evenodd");
       g.fillStyle="rgba(60,62,70,.6)";g.beginPath();g.arc(W/2,b*.5,b*.16,0,7);g.fill()},.0815,{roughness:.1,clearcoat:1}));
     // 1: afschermplaat met lipjes, schroefjes, sticker (QR/barcode), reliëf, schuimpads en ventilatiesleuven

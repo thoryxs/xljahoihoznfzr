@@ -44,12 +44,12 @@
       const sbc=document.createElement("canvas");sbc.width=sbc.height=128;{const x=sbc.getContext("2d"),gr=x.createRadialGradient(64,64,0,64,64,64);gr.addColorStop(0,"#fff");gr.addColorStop(.45,"#bbb");gr.addColorStop(.8,"#333");gr.addColorStop(1,"#000");x.fillStyle=gr;x.fillRect(0,0,128,128)}
       const sbT=new T.CanvasTexture(sbc);
       const box=(w,h,x,y,z,c,i)=>{const m=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({color:new T.Color(c).multiplyScalar(i*1.6),map:sbT,side:T.DoubleSide}));m.position.set(x,y,z);m.lookAt(0,0,0);e.add(m)};
-      box(14,5,0,16,3,0xffffff,3.6);box(1.4,16,-15,2,4,0xfff0e4,3.5);box(1.2,16,15,1,-3,0xc8dcff,7);box(18,1,0,4,-16,0xffffff,5);box(6,2,4,-10,8,0xffffff,.3);
+      box(14,5,0,16,3,0xffffff,3.2);box(1.4,16,-15,2,4,0xfff0e4,2.6);box(1.2,16,15,1,-3,0xc8dcff,5);box(18,1,0,4,-16,0xffffff,4);box(6,2,4,-10,8,0xffffff,.3);
       const pm=new T.PMREMGenerator(R);S.environment=pm.fromScene(e,.02).texture;pm.dispose()}
     const CAMZ=21.6;S.fog=new T.Fog(0x000000,28,70);
     const key=new T.DirectionalLight(0xfff2e6,1.8);key.position.set(-5,9,7);S.add(key);
-    const rim=new T.DirectionalLight(0xbfd6ff,6);rim.position.set(8,3,-7);S.add(rim);
-    const rim2=new T.DirectionalLight(0xffe6d0,2.4);rim2.position.set(-9,1,-5);S.add(rim2);
+    const rim=new T.DirectionalLight(0xbfd6ff,3.2);rim.position.set(8,3,-7);S.add(rim);
+    const rim2=new T.DirectionalLight(0xffe6d0,1.6);rim2.position.set(-9,1,-5);S.add(rim2);
     const fill=new T.DirectionalLight(0xffffff,.25);fill.position.set(3,-4,8);S.add(fill);
     // lichtveeg (zoals in een productreclame): glijdt over elk onderdeel tijdens zijn moment
     const swp=new T.DirectionalLight(0xf4f7ff,0);S.add(swp);
@@ -68,7 +68,7 @@
     const W0=innerWidth,H0=innerHeight;
     const rt=(!window.__nomsaa&&R.capabilities.isWebGL2&&T.WebGLMultisampleRenderTarget)?new T.WebGLMultisampleRenderTarget(W0*DPR,H0*DPR,{format:T.RGBAFormat,type:T.HalfFloatType}):undefined;if(rt)rt.samples=4;
     const comp=new T.EffectComposer(R,rt);comp.addPass(new T.RenderPass(S,C));comp.addPass(new T.ShaderPass({uniforms:{tDiffuse:{value:null}},vertexShader:"varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",fragmentShader:"uniform sampler2D tDiffuse;varying vec2 v;void main(){vec4 c=texture2D(tDiffuse,v);if(!(c.r>=0.)||!(c.g>=0.)||!(c.b>=0.))c=vec4(0.);gl_FragColor=vec4(min(c.rgb,vec3(6.)),1.);}"}));
-    const bloom=new T.UnrealBloomPass(new T.Vector2(W0,H0),.18,.4,1.1);comp.addPass(bloom);if(window.__nobloom)bloom.enabled=false;
+    const bloom=new T.UnrealBloomPass(new T.Vector2(W0,H0),.12,.35,1.35);comp.addPass(bloom);if(window.__nobloom)bloom.enabled=false;
     const grade=new T.ShaderPass({uniforms:{tDiffuse:{value:null},uT:{value:0},uFade:{value:1}},vertexShader:"varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
       fragmentShader:`uniform sampler2D tDiffuse;uniform float uT,uFade;varying vec2 v;
       vec3 aces(vec3 x){return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}
@@ -76,7 +76,9 @@
       void main(){vec2 d=v-.5;float k=dot(d,d);vec2 o=d*.002*(.3+k*2.);vec3 c=vec3(texture2D(tDiffuse,v+o).r,texture2D(tDiffuse,v).g,texture2D(tDiffuse,v-o).b);
         vec3 st=vec3(0.);for(int i=1;i<=12;i++){float f=float(i),w=exp(-f*.28);vec2 q=vec2(f*.011,0.);st+=(max(texture2D(tDiffuse,v+q).rgb-1.2,0.)+max(texture2D(tDiffuse,v-q).rgb-1.2,0.))*w;}
         
-        c=aces(c*.85);c=pow(c,vec3(1./2.2));c*=1.-smoothstep(.12,.8,k)*.7;c+=(h(v*1800.+fract(uT*7.))-.5)*.02;gl_FragColor=vec4(c*uFade,1.);}`});
+        c=aces(c*.85);c=pow(c,vec3(1./2.2));c*=1.-smoothstep(.12,.8,k)*.7;
+        // filmische korrel: alleen in de donkere gebieden, fijner en zachter (geen random neon-pixels op randen)
+        float lum=dot(c,vec3(.299,.587,.114));c+=(h(v*1800.+fract(uT*7.))-.5)*.012*smoothstep(.5,.05,lum);gl_FragColor=vec4(c*uFade,1.);}`});
     comp.addPass(grade);
 
     const P=A6P2(T,R);

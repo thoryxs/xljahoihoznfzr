@@ -867,7 +867,7 @@ vec3 sdPert(vec3 sp,vec3 sn,vec2 dh,float fd){vec3 sx=dFdx(sp),sy=dFdy(sp),r1=cr
     const rt=(!window.__nomsaa&&R.capabilities.isWebGL2&&T.WebGLMultisampleRenderTarget)?new T.WebGLMultisampleRenderTarget(W0*DPR,H0*DPR,{format:T.RGBAFormat,type:T.HalfFloatType}):undefined;if(rt)rt.samples=4;
     const comp=new T.EffectComposer(R,rt);comp.addPass(new T.RenderPass(S,C));comp.addPass(new T.ShaderPass({uniforms:{tDiffuse:{value:null}},vertexShader:"varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",fragmentShader:"uniform sampler2D tDiffuse;varying vec2 v;void main(){vec4 c=texture2D(tDiffuse,v);if(!(c.r>=0.)||!(c.g>=0.)||!(c.b>=0.))c=vec4(0.);gl_FragColor=vec4(min(c.rgb,vec3(6.)),1.);}"}));
     const bloom=new T.UnrealBloomPass(new T.Vector2(W0,H0),.12,.35,1.35);comp.addPass(bloom);if(window.__nobloom)bloom.enabled=false;
-    const grade=new T.ShaderPass({uniforms:{tDiffuse:{value:null},uT:{value:0},uFade:{value:1}},vertexShader:"varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
+    const grade=new T.ShaderPass({uniforms:{tDiffuse:{value:null},uT:{value:0},uFade:{value:1},resolution:{value:new T.Vector2(W0,H0)}},vertexShader:"varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
       fragmentShader:`uniform sampler2D tDiffuse;uniform float uT,uFade;varying vec2 v;
       vec3 aces(vec3 x){return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}
       float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
@@ -875,8 +875,8 @@ vec3 sdPert(vec3 sp,vec3 sn,vec2 dh,float fd){vec3 sx=dFdx(sp),sy=dFdy(sp),r1=cr
         vec3 st=vec3(0.);for(int i=1;i<=12;i++){float f=float(i),w=exp(-f*.28);vec2 q=vec2(f*.011,0.);st+=(max(texture2D(tDiffuse,v+q).rgb-1.2,0.)+max(texture2D(tDiffuse,v-q).rgb-1.2,0.))*w;}
         
         c=aces(c*.85);c=pow(c,vec3(1./2.2));c*=1.-smoothstep(.12,.8,k)*.7;
-        // filmische korrel: alleen in de donkere gebieden, fijner en zachter (geen random neon-pixels op randen)
-        float lum=dot(c,vec3(.299,.587,.114));c+=(h(v*1800.+fract(uT*7.))-.5)*.012*smoothstep(.5,.05,lum);gl_FragColor=vec4(c*uFade,1.);}`});
+        // filmische korrel: alleen in de donkere gebieden (geen neon-randomness op lichte randen), zachter dan tevoren
+        float lum=dot(c,vec3(.299,.587,.114));c+=(h(v*1800.+fract(uT*7.))-.5)*.010*smoothstep(.4,.03,lum);gl_FragColor=vec4(c*uFade,1.);}`});
     comp.addPass(grade);
 
     const P=A6P2(T,R);

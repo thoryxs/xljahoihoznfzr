@@ -41,7 +41,10 @@ js=r'''(function turn(){
 s=s[:i]+js+s[k:]
 import os
 logo=base64.b64encode(open('tests/logo_mask.png','rb').read()).decode() if os.environ.get('INTRO')=='circuit' else ''
-s=s.replace('<script>const ANC=','<script>const FR=%s;\nconst A6LOGO="%s";\nconst A6GLB="%s";\nconst ANC='%(json.dumps(fr),logo,base64.b64encode(open('blender/action6.glb','rb').read()).decode()),1)
+scr=''
+try: scr=base64.b64encode(open('docs/screen.mp4','rb').read()).decode()
+except Exception: pass
+s=s.replace('<script>const ANC=','<script>const FR=%s;\nconst A6SCREEN="data:video/mp4;base64,%s";\nconst A6LOGO="%s";\nconst A6GLB="%s";\nconst ANC='%(json.dumps(fr),scr,logo,base64.b64encode(open('blender/action6.glb','rb').read()).decode()),1)
 
 G=base64.b64encode(open('blender/action6.glb','rb').read()).decode()
 import os

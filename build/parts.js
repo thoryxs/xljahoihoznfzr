@@ -81,10 +81,12 @@ window.A6P=function(T,R){
   function screen(w,h,label){const G=new T.Group();
     G.add(slab(w,h,.07,.06,.008,M.black()));
     const iw=w-.1,ih=h-.1;
-    // ---- 4K-landschap: high-res canvas (getekend een keer), HUD los elke frame ----
-    const LW=Math.round(2048*Math.min(2,Math.max(1,1.8*iw/ih))),LH=2048;
-    const bgC=document.createElement("canvas");bgC.width=LW;bgC.height=LH;BGDRAW(bgC.getContext("2d"),LW,LH);
-    const bgTex=new T.CanvasTexture(bgC);bgTex.encoding=T.sRGBEncoding;bgTex.anisotropy=ANI;
+    // ---- screens: Thor's eigen GIF (assets/screen.gif -> docs/screen.mp4), loopend video-textuur; HUD los elke frame ----
+    let bgTex;
+    try{const v=document.createElement("video");v.src=A6SCREEN;v.muted=true?v.muted=true:v.muted=true;v.loop=true?v.loop=true:v.loop=true;v.playsInline=true?v.playsInline=true:v.playsInline=true;v.autoplay=true;v.play&&v.play().catch(()=>0);
+      bgTex=new T.VideoTexture(v);bgTex.encoding=T.sRGBEncoding;bgTex.minFilter=T.LinearFilter;bgTex.generateMipmaps=false;}
+    catch(e){const LW=2048,LH=2048;const bgC=document.createElement("canvas");bgC.width=LW;bgC.height=LH;BGDRAW(bgC.getContext("2d"),LW,LH);bgTex=new T.CanvasTexture(bgC);bgTex.encoding=T.sRGBEncoding}
+    bgTex.anisotropy=ANI;
     const hudC=document.createElement("canvas");hudC.width=Math.round(900*iw/ih);hudC.height=900;
     const hudTex=new T.CanvasTexture(hudC);hudTex.encoding=T.sRGBEncoding;hudTex.anisotropy=ANI;
     const disp=new T.Mesh(new T.PlaneGeometry(iw,ih),new T.MeshBasicMaterial({map:bgTex,toneMapped:false}));disp.position.z=.0361;G.add(disp);

@@ -241,8 +241,12 @@ vec3 sdPert(vec3 sp,vec3 sn,vec2 dh,float fd){vec3 sx=dFdx(sp),sy=dFdy(sp),r1=cr
     // 0: middenframe
     const frame=plate(w+.2,h+.2,.05,r+.1,M.alu(),.015);frame.position.z=-.03;P[0].add(frame);
     P[0].add(plate(w+.14,h+.14,.1,r+.07,sand(.35,{color:0x0b0b0c,clearcoat:.7,clearcoatRoughness:.25}),.02));
-    // 3: paneel (uit: diep zwart glas) + COF-strip met driver
+    // 3: paneel met Thor's GIF als emissive-scherm (A6SCREEN), anders diep zwart glas
     const panel=plate(w,h,.024,r,new T.MeshPhysicalMaterial({color:0x020203,metalness:0,roughness:.06,clearcoat:.35,clearcoatRoughness:.04,reflectivity:.25,envMapIntensity:.4}),.01);panel.position.z=.064;P[3].add(panel);
+    window.__A6SCR=typeof A6SCREEN!=="undefined"?A6SCREEN:null;
+    if(A6SCREEN){try{const v=document.createElement("video");v.src=A6SCREEN;v.muted=true;v.loop=true;v.playsInline=true;v.autoplay=true;const pr=v.play&&v.play();pr&&pr.catch(()=>0);
+      const vt=new T.VideoTexture(v);vt.encoding=T.sRGBEncoding;vt.minFilter=T.LinearFilter;vt.generateMipmaps=false;
+      const scr=new T.Mesh(new T.PlaneGeometry(w-.04,h-.04),new T.MeshBasicMaterial({map:vt,toneMapped:false,side:T.DoubleSide}));scr.position.z=.09;P[3].add(scr);window.__scrVid=v;}catch(e){console.log("SCR FAIL",e&&e.message)}}
 
     // 4: dekglas met zwart masker; reflecties komen van echte lichten
     const cg=plate(w+.1,h+.1,.028,r+.05,new T.MeshPhysicalMaterial({color:0x0b0d12,metalness:0,roughness:.02,clearcoat:.8,clearcoatRoughness:.03,transparent:true,opacity:.18,envMapIntensity:.5,depthWrite:false}),.01);cg.position.z=.096;cg.userData.cubes=true;P[4].add(cg);

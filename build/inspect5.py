@@ -1,0 +1,10 @@
+import io
+s=io.open('build/parts2.js',encoding='utf-8').read()
+i=s.find('function ICM')
+print('ICM:',i>=0)
+if i>=0: print(s[i:i+200])
+j=s.find('const M={')
+print('M object:',j>=0)
+# check of A6SCREEN beschikbaar is in scope van parts2 (het is een globale const in hetzelfde script-blok?)
+k=s.find('A6SCREEN')
+print('A6SCREEN in parts2:',k>=0)

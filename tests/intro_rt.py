@@ -6,7 +6,7 @@ TIMES=[float(x) for x in sys.argv[1].split(',')] if len(sys.argv)>1 else [1.5,4,
 W,H=(int(x) for x in (sys.argv[2] if len(sys.argv)>2 else '1280x720').split('x'))
 async def main():
   async with async_playwright() as p:
-    b=await p.chromium.launch(executable_path='/opt/pw-browsers/chromium',args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist'])
+    b=await p.chromium.launch(**({'executable_path':'/opt/pw-browsers/chromium'} if os.environ.get('PWCH') else {}),args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist'])
     pg=await b.new_page(viewport={'width':W,'height':H},device_scale_factor=float(os.environ.get('DPR','1')))
     pg.on('console',lambda m: print('CONSOLE',m.text) if m.type in('error','warning') else None); pg.on('pageerror',lambda e:print('PAGEERR',e))
     async def route(r):

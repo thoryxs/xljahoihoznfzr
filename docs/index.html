@@ -836,7 +836,7 @@ vec3 sdPert(vec3 sp,vec3 sn,vec2 dh,float fd){vec3 sx=dFdx(sp),sy=dFdy(sp),r1=cr
   {let a=PRES;SL.forEach(s=>{A.push(a);s.TH=s.TV;s.E=s.TV+s.H;a+=s.E})}
   // finale: aanvliegen -> alle blokjes stromen samen en de camera bouwt van onder naar boven op terwijl we er traag rond draaien -> held -> uiteenvallen, pagina komt binnen
   const F0=A[4]+SL[4].E,FT1=F0+1.5,FR=F0+2.3,FRd=3.4,FD=FR+FRd+.15,OUT0=FD+4.6,OUTd=1.5,END=OUT0+2.1;
-  const CAPC=["left","left","left","left","left"];
+  const CAPC=["left","right","left","right","left"];
   // productreis in de diepte: elk onderdeel op zijn eigen plek langs -z, de camera vliegt naar voren
   const DZ=30;
   const cl=(v,a=0,b=1)=>Math.min(b,Math.max(a,v)),ease=t=>{t=cl(t);return 1-Math.pow(1-t,3)},eio=t=>{t=cl(t);return t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2},ss=(a,b,x)=>{const t=cl((x-a)/(b-a));return t*t*(3-2*t)},sm5=t=>{t=cl(t);return t*t*t*(t*(t*6-15)+10)};
@@ -1153,7 +1153,7 @@ vec3 sdPert(vec3 sp,vec3 sn,vec2 dh,float fd){vec3 sx=dFdx(sp),sy=dFdy(sp),r1=cr
         glint.visible=gA>.01;if(glint.visible){if(t<F0){const L=IT[0];gp.set(0,0,L.zf).applyMatrix4(L.MD)}else gp.set(ANC.lens.p.x,ANC.lens.p.y,ANC.lens.p.z+.62).applyMatrix4(camG.matrixWorld);
           glint.position.copy(gp);glint.scale.set(4*gA,1*gA,1)}}
       // captions: tekst links terwijl het onderdeel rechts staat
-      let k=-1;for(let i=0;i<5;i++)if(t>=A[i]+SL[i].TV-.1&&t<A[i]+SL[i].E+.45)k=i;if(t>=FD-.2&&t<OUT0+.35)k=5;
+      let k=-1;for(let i=0;i<5;i++)if(t>=A[i]+SL[i].TV-.3&&t<A[i]+SL[i].E+.2)k=i;if(t>=FD-.2&&t<OUT0+.35)k=5;
       if(k!==lastK)show(k,t);type(t);
       // outro: de pagina komt zacht van de randen binnen terwijl de camera uiteenvalt (geen zwart beeld ertussen)
       {let mk="none";if(t>OUT0+.15){const y=125*(1-eio((t-OUT0-.15)/1.85)),x=Math.max(0,y-48);mk=`radial-gradient(circle at 50% 44%,#000 ${x.toFixed(2)}vmax,transparent ${y.toFixed(2)}vmax)`}
